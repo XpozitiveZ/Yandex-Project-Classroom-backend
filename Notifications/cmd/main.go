@@ -1,11 +1,11 @@
 package main
 
 import (
+	"Classroom/Notifications/internal/app"
 	"Classroom/Notifications/internal/config"
 	"Classroom/Notifications/internal/consumer"
 	"Classroom/Notifications/internal/repo"
 	"Classroom/Notifications/internal/service"
-	"Classroom/Notifications/pkg/events"
 	"Classroom/Notifications/pkg/logger"
 	"Classroom/Notifications/pkg/mailer"
 	"Classroom/Notifications/pkg/postgres"
@@ -34,22 +34,21 @@ func main() {
 		Port: config.SMTP.Port,
 		Host: config.SMTP.Host,
 	})
+
 	userRepo := repo.NewUserRepo(postgres)
 	courseRepo := repo.NewCourseRepo(postgres)
 	taskRepo := repo.NewTaskRepo(postgres)
 	lessonRepo := repo.NewLessonRepo(postgres)
-	service := service.NewNotificationsService(mailer, userRepo, taskRepo, lessonRepo, courseRepo)
+	notifications := service.NewNotificationsService(mailer, userRepo, taskRepo, lessonRepo, courseRepo)
 
-	consumer := consumer.MustNew([]string{config.KafkaBroker}, service)
-	defer consumer.Close()
+	app := app.New(consumer.MustNew([]string{config.KafkaBroker}, notifications))
 
-	consumer.ConsumeTopic(ctx, events.CourseEnrolledTopic)
-	consumer.ConsumeTopic(ctx, events.CourseExpelledTopic)
-	consumer.ConsumeTopic(ctx, events.TaskCreatedTopic)
-	consumer.ConsumeTopic(ctx, events.LessonCreatedTopic)
+	go app.Start(ctx)
 
-	logger.Info(ctx, "service started")
 	<-ctx.Done()
+	if err := app.Stop(); err != nil {
+		logger.Error(ctx, "failed to stop consumer", "err", err)
+	}
 	logger.Info(ctx, "service stopped")
 }
 

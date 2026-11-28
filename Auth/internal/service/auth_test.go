@@ -1,9 +1,8 @@
 package service_test
 
 import (
-	"Classroom/Auth/internal/config"
+	"Classroom/Auth/internal/domain"
 	"Classroom/Auth/internal/dto"
-	"Classroom/Auth/internal/entities"
 	"Classroom/Auth/internal/service"
 	mocks "Classroom/Auth/internal/service/mocks"
 	"context"
@@ -44,7 +43,7 @@ func TestAuthService_Register(t *testing.T) {
 							dto.IsSuperUser == false &&
 							len(dto.PasswordHash) > 0
 					})).
-					Return(entities.User{ID: "user-id"}, nil)
+					Return(domain.User{ID: "user-id"}, nil)
 			},
 			want:    "user-id",
 			wantErr: nil,
@@ -60,10 +59,10 @@ func TestAuthService_Register(t *testing.T) {
 			mockBehavior: func(users *mocks.MockUserRepo, payload dto.RegisterDTO) {
 				users.EXPECT().
 					Create(mock.Anything, mock.Anything).
-					Return(entities.User{}, service.ErrUserAlreadyExists)
+					Return(domain.User{}, domain.ErrUserAlreadyExists)
 			},
 			want:    "",
-			wantErr: service.ErrUserAlreadyExists,
+			wantErr: domain.ErrUserAlreadyExists,
 		},
 	}
 
@@ -72,7 +71,7 @@ func TestAuthService_Register(t *testing.T) {
 			tokenRepo := mocks.NewMockTokenRepo(t)
 			userRepo := mocks.NewMockUserRepo(t)
 			tc.mockBehavior(userRepo, tc.payload)
-			conf := config.Auth{JwtSecret: "secret", AccessTTL: time.Minute, RefreshTTL: time.Minute}
+			conf := service.Config{JwtSecret: "secret", AccessTTL: time.Minute, RefreshTTL: time.Minute}
 			svc := service.NewAuthService(slog.Default(), userRepo, tokenRepo, conf)
 			got, err := svc.Register(context.Background(), tc.payload)
 			if tc.wantErr != nil {
@@ -106,7 +105,7 @@ func TestAuthService_Login(t *testing.T) {
 				require.NoError(t, err)
 				users.EXPECT().
 					GetByEmail(mock.Anything, payload.Email).
-					Return(entities.User{
+					Return(domain.User{
 						ID:           "user-id",
 						PasswordHash: hashedPassword,
 					}, nil)
@@ -127,10 +126,10 @@ func TestAuthService_Login(t *testing.T) {
 			mockBehavior: func(users *mocks.MockUserRepo, tokens *mocks.MockTokenRepo, payload dto.LoginDTO) {
 				users.EXPECT().
 					GetByEmail(mock.Anything, payload.Email).
-					Return(entities.User{}, service.ErrUserNotFound)
+					Return(domain.User{}, domain.ErrUserNotFound)
 			},
 			want:    dto.TokensDTO{},
-			wantErr: service.ErrInvalidCredentials,
+			wantErr: domain.ErrInvalidCredentials,
 		},
 		{
 			name: "wrong password",
@@ -143,13 +142,13 @@ func TestAuthService_Login(t *testing.T) {
 
 				users.EXPECT().
 					GetByEmail(mock.Anything, payload.Email).
-					Return(entities.User{
+					Return(domain.User{
 						ID:           "user-id",
 						PasswordHash: hashedPassword,
 					}, nil)
 			},
 			want:    dto.TokensDTO{},
-			wantErr: service.ErrInvalidCredentials,
+			wantErr: domain.ErrInvalidCredentials,
 		},
 	}
 
@@ -158,7 +157,7 @@ func TestAuthService_Login(t *testing.T) {
 			tokenRepo := mocks.NewMockTokenRepo(t)
 			userRepo := mocks.NewMockUserRepo(t)
 			tc.mockBehavior(userRepo, tokenRepo, tc.payload)
-			conf := config.Auth{JwtSecret: "secret", AccessTTL: time.Minute, RefreshTTL: time.Minute}
+			conf := service.Config{JwtSecret: "secret", AccessTTL: time.Minute, RefreshTTL: time.Minute}
 			svc := service.NewAuthService(slog.Default(), userRepo, tokenRepo, conf)
 			got, err := svc.Login(context.Background(), tc.payload)
 			if tc.wantErr != nil {
@@ -187,14 +186,14 @@ func TestAuthService_Refresh(t *testing.T) {
 			mockBehavior: func(users *mocks.MockUserRepo, tokens *mocks.MockTokenRepo, refreshToken string) {
 				tokens.EXPECT().
 					GetInfoByToken(mock.Anything, refreshToken).
-					Return(entities.RefreshToken{
+					Return(domain.RefreshToken{
 						UserID:    "user-id",
 						ExpiresAt: time.Now().Add(time.Minute),
 					}, nil)
 
 				users.EXPECT().
 					GetByID(mock.Anything, "user-id").
-					Return(entities.User{
+					Return(domain.User{
 						ID:          "user-id",
 						IsSuperUser: false,
 					}, nil)
@@ -207,12 +206,12 @@ func TestAuthService_Refresh(t *testing.T) {
 			mockBehavior: func(users *mocks.MockUserRepo, tokens *mocks.MockTokenRepo, refreshToken string) {
 				tokens.EXPECT().
 					GetInfoByToken(mock.Anything, refreshToken).
-					Return(entities.RefreshToken{
+					Return(domain.RefreshToken{
 						UserID:    "user-id",
 						ExpiresAt: time.Now().Add(-time.Minute),
 					}, nil)
 			},
-			wantErr: service.ErrInvalidToken,
+			wantErr: domain.ErrInvalidToken,
 		},
 	}
 
@@ -221,7 +220,7 @@ func TestAuthService_Refresh(t *testing.T) {
 			tokenRepo := mocks.NewMockTokenRepo(t)
 			userRepo := mocks.NewMockUserRepo(t)
 			tc.mockBehavior(userRepo, tokenRepo, tc.refreshToken)
-			conf := config.Auth{JwtSecret: "secret", AccessTTL: time.Minute, RefreshTTL: time.Minute}
+			conf := service.Config{JwtSecret: "secret", AccessTTL: time.Minute, RefreshTTL: time.Minute}
 			svc := service.NewAuthService(slog.Default(), userRepo, tokenRepo, conf)
 			got, err := svc.Refresh(context.Background(), tc.refreshToken)
 			if tc.wantErr != nil {
@@ -280,7 +279,7 @@ func TestAuthService_Logout(t *testing.T) {
 			tokenRepo := mocks.NewMockTokenRepo(t)
 			userRepo := mocks.NewMockUserRepo(t)
 			tc.mockBehavior(tokenRepo, tc.refreshToken)
-			conf := config.Auth{JwtSecret: "secret", AccessTTL: time.Minute, RefreshTTL: time.Minute}
+			conf := service.Config{JwtSecret: "secret", AccessTTL: time.Minute, RefreshTTL: time.Minute}
 			svc := service.NewAuthService(slog.Default(), userRepo, tokenRepo, conf)
 			err := svc.Logout(context.Background(), tc.refreshToken)
 

@@ -12,7 +12,7 @@ import (
 
 type statusesRepo struct {
 	storage *sqlx.DB
-	qb      sq.StatementBuilderType // Query Builder для удобного составления запросов
+	qb      sq.StatementBuilderType
 }
 
 func NewStatusesRepo(storage *sqlx.DB) *statusesRepo {
@@ -38,7 +38,7 @@ func (r *statusesRepo) Get(ctx context.Context, taskID, userID string) (domain.T
 	if err != nil {
 		return domain.TaskStatus{}, err
 	}
-	return status.ToEntity(), nil
+	return status.ToDomain(), nil
 }
 
 func (r *statusesRepo) Update(ctx context.Context, status domain.TaskStatus) error {
@@ -87,7 +87,7 @@ func (r *statusesRepo) ListByTaskID(ctx context.Context, taskID string) ([]domai
 
 	result := make([]domain.TaskStatus, len(statuses))
 	for i, status := range statuses {
-		result[i] = status.ToEntity()
+		result[i] = status.ToDomain()
 	}
 
 	return result, nil

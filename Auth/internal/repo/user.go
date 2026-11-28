@@ -1,9 +1,8 @@
 package repo
 
 import (
+	"Classroom/Auth/internal/domain"
 	"Classroom/Auth/internal/dto"
-	"Classroom/Auth/internal/entities"
-	"Classroom/Auth/internal/service"
 	"context"
 	"errors"
 
@@ -27,7 +26,7 @@ func NewUserRepo(storage *sqlx.DB) *userRepo {
 	}
 }
 
-func (r *userRepo) Create(ctx context.Context, dto dto.CreateUserDTO) (entities.User, error) {
+func (r *userRepo) Create(ctx context.Context, dto dto.CreateUserDTO) (domain.User, error) {
 	query, args := r.qb.
 		Insert("users").
 		Columns("email", "password_hash", "is_superuser", "first_name", "last_name").
@@ -38,14 +37,14 @@ func (r *userRepo) Create(ctx context.Context, dto dto.CreateUserDTO) (entities.
 	var user User
 	if err := r.storage.GetContext(ctx, &user, query, args...); err != nil {
 		if isUniqueViolation(err) {
-			return entities.User{}, service.ErrUserAlreadyExists
+			return domain.User{}, domain.ErrUserAlreadyExists
 		}
-		return entities.User{}, err
+		return domain.User{}, err
 	}
-	return user.ToEntity(), nil
+	return user.ToDomain(), nil
 }
 
-func (r *userRepo) GetByEmail(ctx context.Context, email string) (entities.User, error) {
+func (r *userRepo) GetByEmail(ctx context.Context, email string) (domain.User, error) {
 	query, args := r.qb.
 		Select("user_id", "email", "password_hash", "is_superuser", "first_name", "last_name").
 		From("users").
@@ -55,15 +54,15 @@ func (r *userRepo) GetByEmail(ctx context.Context, email string) (entities.User,
 	var user User
 	err := r.storage.GetContext(ctx, &user, query, args...)
 	if errors.Is(err, sql.ErrNoRows) {
-		return entities.User{}, service.ErrUserNotFound
+		return domain.User{}, domain.ErrUserNotFound
 	}
 	if err != nil {
-		return entities.User{}, err
+		return domain.User{}, err
 	}
-	return user.ToEntity(), nil
+	return user.ToDomain(), nil
 }
 
-func (r *userRepo) GetByID(ctx context.Context, id string) (entities.User, error) {
+func (r *userRepo) GetByID(ctx context.Context, id string) (domain.User, error) {
 	query, args := r.qb.
 		Select("user_id", "email", "password_hash", "is_superuser", "first_name", "last_name").
 		From("users").
@@ -73,12 +72,12 @@ func (r *userRepo) GetByID(ctx context.Context, id string) (entities.User, error
 	var user User
 	err := r.storage.GetContext(ctx, &user, query, args...)
 	if errors.Is(err, sql.ErrNoRows) {
-		return entities.User{}, service.ErrUserNotFound
+		return domain.User{}, domain.ErrUserNotFound
 	}
 	if err != nil {
-		return entities.User{}, err
+		return domain.User{}, err
 	}
-	return user.ToEntity(), nil
+	return user.ToDomain(), nil
 }
 
 func isUniqueViolation(err error) bool {

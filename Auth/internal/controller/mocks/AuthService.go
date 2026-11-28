@@ -5,8 +5,8 @@
 package controller
 
 import (
+	"Classroom/Auth/internal/domain"
 	"Classroom/Auth/internal/dto"
-	"Classroom/Auth/internal/entities"
 	"context"
 
 	mock "github.com/stretchr/testify/mock"
@@ -40,22 +40,22 @@ func (_m *MockAuthService) EXPECT() *MockAuthService_Expecter {
 }
 
 // GetUserInfo provides a mock function for the type MockAuthService
-func (_mock *MockAuthService) GetUserInfo(ctx context.Context, userID string) (entities.User, error) {
+func (_mock *MockAuthService) GetUserInfo(ctx context.Context, userID string) (domain.User, error) {
 	ret := _mock.Called(ctx, userID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetUserInfo")
 	}
 
-	var r0 entities.User
+	var r0 domain.User
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (entities.User, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (domain.User, error)); ok {
 		return returnFunc(ctx, userID)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) entities.User); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) domain.User); ok {
 		r0 = returnFunc(ctx, userID)
 	} else {
-		r0 = ret.Get(0).(entities.User)
+		r0 = ret.Get(0).(domain.User)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
 		r1 = returnFunc(ctx, userID)
@@ -84,12 +84,12 @@ func (_c *MockAuthService_GetUserInfo_Call) Run(run func(ctx context.Context, us
 	return _c
 }
 
-func (_c *MockAuthService_GetUserInfo_Call) Return(user entities.User, err error) *MockAuthService_GetUserInfo_Call {
+func (_c *MockAuthService_GetUserInfo_Call) Return(user domain.User, err error) *MockAuthService_GetUserInfo_Call {
 	_c.Call.Return(user, err)
 	return _c
 }
 
-func (_c *MockAuthService_GetUserInfo_Call) RunAndReturn(run func(ctx context.Context, userID string) (entities.User, error)) *MockAuthService_GetUserInfo_Call {
+func (_c *MockAuthService_GetUserInfo_Call) RunAndReturn(run func(ctx context.Context, userID string) (domain.User, error)) *MockAuthService_GetUserInfo_Call {
 	_c.Call.Return(run)
 	return _c
 }

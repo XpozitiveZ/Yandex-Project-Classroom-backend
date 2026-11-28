@@ -5,6 +5,12 @@ services:
     image: postgres:17.4-alpine
     env_file:
       - .env
+    # DEBUG ONLY. Публикует БД на хост, чтобы к ней можно было подключиться
+    # psql/DBeaver. Привязано к 127.0.0.1 — с других машин в сети недоступно.
+    # Сервисам это не нужно: они ходят на postgres:5432 внутри app-network.
+    # Перед деплоем строки ниже убрать (сервис останется доступен изнутри сети).
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} || exit 1"]
       interval: 1s
@@ -47,7 +53,7 @@ services:
     networks:
       - app-network
 
-  service-auth:
+  auth:
     container_name: auth
     restart: unless-stopped
     build:
@@ -68,7 +74,7 @@ services:
     networks:
       - app-network
 
-  service-courses:
+  courses:
     container_name: courses
     restart: unless-stopped
     build:
@@ -89,7 +95,7 @@ services:
     networks:
       - app-network
 
-  service-lessons:
+  lessons:
     container_name: lessons
     restart: unless-stopped
     build:
@@ -110,7 +116,7 @@ services:
     networks:
       - app-network
 
-  service-tasks:
+  tasks:
     container_name: tasks
     restart: unless-stopped
     build:
@@ -131,7 +137,7 @@ services:
     networks:
       - app-network
 
-  service-notifications:
+  notifications:
     container_name: notifications
     restart: unless-stopped
     build:
@@ -150,7 +156,7 @@ services:
     networks:
       - app-network
 
-  service-gateway:
+  gateway:
     container_name: gateway
     restart: unless-stopped
     build:

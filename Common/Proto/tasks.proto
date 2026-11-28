@@ -7,37 +7,37 @@ option go_package = "api/tasks";
 package tasks;
 
 service TasksService {
-  rpc CreateTask(CreateTaskRequest)             returns (CreateTaskResponse);         // Создание задания
-  rpc GetTask(GetTaskRequest)                   returns (GetTaskResponse);            // Получение задания
-  rpc GetTasks(GetTasksRequest)                 returns (GetTasksResponse);           // Получение заданий
-  rpc GetTasksForStudent(GetTasksForStudentRequest)   returns (GetTasksForStudentResponse);    // Получение заданий для пользователя со статусами
-  rpc GetStudentStatuses(GetStudentStatusesRequest)   returns (GetStudentStatusesResponse);    // Получение статусов выполнения задания пользователями
-  rpc UpdateTask(UpdateTaskRequest)             returns (UpdateTaskResponse);         // Редактирование задания
-  rpc ChangeStatusTask(ChangeStatusTaskRequest) returns (ChangeStatusTaskResponse);   // Поменять статус задания для пользователя
-  rpc DeleteTask(DeleteTaskRequest)             returns (DeleteTaskResponse);         // Удалить задание
+  rpc CreateTask(CreateTaskRequest)             returns (CreateTaskResponse);         
+  rpc GetTask(GetTaskRequest)                   returns (GetTaskResponse);            
+  rpc GetTasks(GetTasksRequest)                 returns (GetTasksResponse);           
+  rpc GetTasksForStudent(GetTasksForStudentRequest)   returns (GetTasksForStudentResponse);    
+  rpc GetStudentStatuses(GetStudentStatusesRequest)   returns (GetStudentStatusesResponse);    
+  rpc UpdateTask(UpdateTaskRequest)             returns (UpdateTaskResponse);         
+  rpc ChangeStatusTask(ChangeStatusTaskRequest) returns (ChangeStatusTaskResponse);   
+  rpc DeleteTask(DeleteTaskRequest)             returns (DeleteTaskResponse);         
 }
 
 message Task {
-  string task_id = 1;                       // ID задания
-  string course_id = 2;                     // ID курса
-  string title = 3;                         // Название задания
-  string content = 4;                       // Содержание задания
-  google.protobuf.Timestamp created_at = 5; // Дата создания задания
+  string task_id = 1;                       
+  string course_id = 2;                     
+  string title = 3;                         
+  string content = 4;                       
+  google.protobuf.Timestamp created_at = 5; 
 }
 
 message StudentTask {
-  string task_id = 1;                       // ID задания
-  string course_id = 2;                     // ID курса
-  string title = 3;                         // Название задания
-  string content = 4;                       // Содержание задания
-  bool completed = 5;                       // Выполнено ли задание
-  google.protobuf.Timestamp created_at = 6; // Дата создания задания
+  string task_id = 1;                       
+  string course_id = 2;                     
+  string title = 3;                         
+  string content = 4;                       
+  bool completed = 5;                       
+  google.protobuf.Timestamp created_at = 6; 
 }
 
 message TaskStatus {
-  string task_id = 1; // ID задания
-  string student_id = 2; // ID пользователя
-  bool completed = 3; // Выполнено ли задание
+  string task_id = 1; 
+  string student_id = 2; 
+  bool completed = 3; 
 }
 
 message CreateTaskRequest {

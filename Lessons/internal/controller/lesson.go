@@ -26,7 +26,7 @@ type LessonService interface {
 
 type lessonController struct {
 	svc      LessonService
-	logger   *slog.Logger // Для логирования ошибок и дебага запросов
+	logger   *slog.Logger
 	validate *validator.Validate
 	pb.UnimplementedLessonsServiceServer
 }

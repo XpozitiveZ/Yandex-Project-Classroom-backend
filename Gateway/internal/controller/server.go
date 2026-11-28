@@ -1,6 +1,6 @@
 // +swaggo
 
-package server
+package controller
 
 import (
 	"Classroom/Gateway/internal/auth"
@@ -45,12 +45,11 @@ func enableCORS(next http.Handler) http.Handler {
 	})
 }
 
-
 // Pong - структура ответа для проверки работоспособности API
 // @Description Используется для health-check и проверки доступности сервера
 type Pong struct {
 	// Статус код ответа сервера
-	Code int `json:"code" example:"200" extensions:"x-orders=0"`
+	Code int `json:"code" example:"200" extensions:"x-order=0"`
 	// Сообщение-ответ сервера
 	Message string `json:"message" example:"Pong!" extensions:"x-order=1"`
 } // @name Pong
@@ -60,11 +59,11 @@ type Pong struct {
 // @Description Возвращает ответ "Pong!" для проверки доступности сервера
 // @Tags Service
 // @Produce json
-// @Success 200 {object} server.Pong "Успешный ответ"
+// @Success 200 {object} Pong "Успешный ответ"
 // @Router /ping [get]
 func (s *Server) Ping(w http.ResponseWriter, r *http.Request) {
 	pong := Pong{
-		Code: 200,
+		Code:    200,
 		Message: "Pong!",
 	}
 
@@ -72,8 +71,9 @@ func (s *Server) Ping(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) RegisterMux(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/swagger/openapi.json", openapiHandler())
 	mux.Handle("/api/swagger/", httpSwagger.Handler(
-		httpSwagger.URL("http://127.0.0.1/files/swagger.json"),
+		httpSwagger.URL("/api/swagger/openapi.json"),
 	))
 
 	mux.HandleFunc("GET /api/ping", s.Ping)

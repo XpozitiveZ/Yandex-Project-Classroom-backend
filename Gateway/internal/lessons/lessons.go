@@ -68,7 +68,7 @@ func (s *LessonsServiceClient) GetLesson(ctx context.Context, req GetLessonReque
 	logger.Debug(ctx, "Getting lesson", slog.Any("request", req))
 	ctx, cancel := context.WithTimeout(ctx, s.DefaultTimeout)
 	defer cancel()
-	
+
 	pbresp, err := s.Client.GetLesson(ctx, NewGetLessonRequest(req))
 	if err != nil {
 		return GetLessonResponse{}, err

@@ -31,7 +31,6 @@ func New(logger *slog.Logger, conf *config.Config, controllers ...Controller) *a
 	return &app{logger: logger, srv: srv, addr: addr}
 }
 
-// Запускает gRPC сервер
 func (a *app) Start() {
 	lis, err := net.Listen("tcp", a.addr)
 	if err != nil {
@@ -43,7 +42,6 @@ func (a *app) Start() {
 	}
 }
 
-// Останавливает gRPC сервер
 func (a *app) Stop() {
 	a.srv.GracefulStop()
 	a.logger.Info("grpc server stopped")

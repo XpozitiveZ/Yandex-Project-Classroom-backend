@@ -5,7 +5,6 @@ import (
 	"Classroom/Courses/internal/dto"
 	"Classroom/Courses/internal/service"
 	mocks "Classroom/Courses/internal/service/mocks"
-	pb "Classroom/Courses/pkg/api/courses"
 	"Classroom/Courses/pkg/events"
 	"context"
 	"errors"
@@ -17,580 +16,366 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
-	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func TestCoursesService_CreateCourse(t *testing.T) {
-	type MockBehavior func(svc *mocks.MockCourseRepo, req *pb.CreateCourseRequest)
+func newService(repo *mocks.MockCourseRepo, pr *mocks.MockProducer) *service.CoursesService {
+	return service.NewCoursesService(slog.Default(), repo, pr)
+}
 
+func TestCoursesService_Create(t *testing.T) {
 	now := time.Now()
+
 	testCases := []struct {
-		name         string
-		mockBehavior MockBehavior
-		req          *pb.CreateCourseRequest
-		want         *pb.CreateCourseResponse
-		wantErr      error
+		name  string
+		setup func(repo *mocks.MockCourseRepo)
+		check func(t *testing.T, got domain.Course, err error)
 	}{
 		{
 			name: "success",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.CreateCourseRequest) {
-				svc.EXPECT().Create(mock.Anything, dto.CreateCourseDTO{
-					TeacherID:   req.UserId,
-					Title:       req.Title,
-					Description: req.Description,
-				}).Return(domain.Course{ID: "course-id", Title: req.Title, TeacherID: "user-id", CreatedAt: now}, nil)
+			setup: func(repo *mocks.MockCourseRepo) {
+				repo.EXPECT().Create(mock.Anything, mock.Anything).
+					Return(domain.Course{ID: "course-id", Title: "title", TeacherID: "user-id", CreatedAt: now}, nil)
 			},
-			req: &pb.CreateCourseRequest{
+			check: func(t *testing.T, got domain.Course, err error) {
+				require.NoError(t, err)
+				assert.Equal(t, "course-id", got.ID)
+				assert.Equal(t, "title", got.Title)
+			},
+		},
+		{
+			name: "repository error is propagated",
+			setup: func(repo *mocks.MockCourseRepo) {
+				repo.EXPECT().Create(mock.Anything, mock.Anything).
+					Return(domain.Course{}, errors.New("db is down"))
+			},
+			check: func(t *testing.T, _ domain.Course, err error) {
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), "failed to create course")
+			},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := mocks.NewMockCourseRepo(t)
+			tc.setup(repo)
+
+			got, err := newService(repo, nil).Create(context.Background(), dto.CreateCourseDTO{
+				TeacherID:   uuid.NewString(),
 				Title:       "title",
 				Description: "description",
-				UserId:      uuid.NewString(),
-			},
-			want: &pb.CreateCourseResponse{
-				Course: &pb.Course{
-					CourseId:  "course-id",
-					Title:     "title",
-					TeacherId: "user-id",
-					CreatedAt: timestamppb.New(now),
-				},
-			},
-		},
-		{
-			name:         "invalid request",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.CreateCourseRequest) {},
-			req: &pb.CreateCourseRequest{
-				Title:       "title",
-				Description: "description",
-				UserId:      "not uuid",
-			},
-			wantErr: status.Error(codes.InvalidArgument, "invalid request: Key: 'CreateCourseDTO.TeacherID' Error:Field validation for 'TeacherID' failed on the 'uuid' tag"),
-		},
-	}
-
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			repo := mocks.NewMockCourseRepo(t)
-			svc := service.NewCoursesService(slog.Default(), repo, nil)
-			tc.mockBehavior(repo, tc.req)
-			got, err := svc.CreateCourse(context.Background(), tc.req)
-
-			if tc.wantErr != nil {
-				assert.ErrorIs(t, err, tc.wantErr)
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
+			})
+			tc.check(t, got, err)
 		})
 	}
 }
 
-func TestCoursesService_GetCourse(t *testing.T) {
-	type MockBehavior func(svc *mocks.MockCourseRepo, req *pb.GetCourseRequest)
-
-	courseID := uuid.NewString()
-	userID := uuid.NewString()
-	now := time.Now()
-
-	testCases := []struct {
-		name         string
-		mockBehavior MockBehavior
-		req          *pb.GetCourseRequest
-		want         *pb.GetCourseResponse
-		wantErr      error
-	}{
-		{
-			name: "success",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.GetCourseRequest) {
-				svc.EXPECT().GetByID(mock.Anything, req.CourseId).
-					Return(domain.Course{ID: req.CourseId, TeacherID: req.UserId, Visibility: true, CreatedAt: now}, nil)
-			},
-			req: &pb.GetCourseRequest{
-				CourseId: courseID,
-				UserId:   userID,
-			},
-			want: &pb.GetCourseResponse{
-				Course: &pb.Course{
-					CourseId:   courseID,
-					TeacherId:  userID,
-					Visibility: true,
-					CreatedAt:  timestamppb.New(now),
-				},
-			},
-		},
-		{
-			name: "course not found",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.GetCourseRequest) {
-				svc.EXPECT().GetByID(mock.Anything, req.CourseId).
-					Return(domain.Course{}, domain.ErrNotFound)
-			},
-			req: &pb.GetCourseRequest{
-				CourseId: courseID,
-				UserId:   userID,
-			},
-			wantErr: status.Error(codes.NotFound, "course not found"),
-		},
-		{
-			name:         "invalid course id",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.GetCourseRequest) {},
-			req: &pb.GetCourseRequest{
-				CourseId: "invalid-uuid",
-				UserId:   userID,
-			},
-			wantErr: status.Error(codes.InvalidArgument, "invalid course id"),
-		},
-		{
-			name:         "invalid user id",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.GetCourseRequest) {},
-			req: &pb.GetCourseRequest{
-				CourseId: courseID,
-				UserId:   "invalid-uuid",
-			},
-			wantErr: status.Error(codes.InvalidArgument, "invalid user id"),
-		},
-	}
-
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			repo := mocks.NewMockCourseRepo(t)
-			svc := service.NewCoursesService(slog.Default(), repo, nil)
-			tc.mockBehavior(repo, tc.req)
-			got, err := svc.GetCourse(context.Background(), tc.req)
-
-			if tc.wantErr != nil {
-				assert.Error(t, err)
-				assert.Equal(t, tc.wantErr.Error(), err.Error())
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
-		})
-	}
-}
-func TestCoursesService_UpdateCourse(t *testing.T) {
-	type MockBehavior func(svc *mocks.MockCourseRepo, req *pb.UpdateCourseRequest)
-
-	testCases := []struct {
-		name         string
-		mockBehavior MockBehavior
-		req          *pb.UpdateCourseRequest
-		want         *pb.UpdateCourseResponse
-		wantErr      error
-	}{}
-
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			repo := mocks.NewMockCourseRepo(t)
-			svc := service.NewCoursesService(slog.Default(), repo, nil)
-			tc.mockBehavior(repo, tc.req)
-			got, err := svc.UpdateCourse(context.Background(), tc.req)
-
-			if tc.wantErr != nil {
-				assert.ErrorIs(t, err, tc.wantErr)
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
-		})
-	}
-}
-
-func TestCoursesService_DeleteCourse(t *testing.T) {
-	type MockBehavior func(svc *mocks.MockCourseRepo, req *pb.DeleteCourseRequest)
-
-	now := time.Now()
+func TestCoursesService_Get(t *testing.T) {
 	courseID := uuid.NewString()
 	teacherID := uuid.NewString()
-
-	testCases := []struct {
-		name         string
-		mockBehavior MockBehavior
-		req          *pb.DeleteCourseRequest
-		want         *pb.DeleteCourseResponse
-		wantErr      error
-	}{
-		{
-			name: "success - course deleted",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.DeleteCourseRequest) {
-				svc.EXPECT().Delete(mock.Anything, req.CourseId).
-					Return(domain.Course{
-						ID:          courseID,
-						TeacherID:   teacherID,
-						Title:       "course title",
-						Description: "course description",
-						Visibility:  true,
-						CreatedAt:   now,
-					}, nil)
-			},
-			req: &pb.DeleteCourseRequest{
-				CourseId: courseID,
-			},
-			want: &pb.DeleteCourseResponse{
-				Course: &pb.Course{
-					CourseId:    courseID,
-					TeacherId:   teacherID,
-					Title:       "course title",
-					Description: "course description",
-					Visibility:  true,
-					CreatedAt:   timestamppb.New(now),
-				},
-			},
-		},
-		{
-			name: "error - course not found",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.DeleteCourseRequest) {
-				svc.EXPECT().Delete(mock.Anything, req.CourseId).
-					Return(domain.Course{}, domain.ErrNotFound)
-			},
-			req: &pb.DeleteCourseRequest{
-				CourseId: courseID,
-			},
-			wantErr: status.Error(codes.NotFound, "course not found"),
-		},
-		{
-			name:         "error - invalid course id",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.DeleteCourseRequest) {},
-			req: &pb.DeleteCourseRequest{
-				CourseId: "invalid-uuid",
-			},
-			wantErr: status.Error(codes.InvalidArgument, "invalid course id"),
-		},
-		{
-			name: "error - internal server error",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.DeleteCourseRequest) {
-				svc.EXPECT().Delete(mock.Anything, req.CourseId).
-					Return(domain.Course{}, errors.New("internal error"))
-			},
-			req: &pb.DeleteCourseRequest{
-				CourseId: courseID,
-			},
-			wantErr: status.Error(codes.Internal, "failed to delete course"),
-		},
-	}
-
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			repo := mocks.NewMockCourseRepo(t)
-			svc := service.NewCoursesService(slog.Default(), repo, nil)
-			tc.mockBehavior(repo, tc.req)
-			got, err := svc.DeleteCourse(context.Background(), tc.req)
-
-			if tc.wantErr != nil {
-				assert.Error(t, err)
-				assert.Equal(t, tc.wantErr.Error(), err.Error())
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
-		})
-	}
-}
-
-func TestCoursesService_EnrollUser(t *testing.T) {
-	type MockBehavior func(repo *mocks.MockCourseRepo, pr *mocks.MockProducer, req *pb.EnrollUserRequest)
-
-	now := time.Now()
-	courseID := uuid.NewString()
 	studentID := uuid.NewString()
 
 	testCases := []struct {
-		name         string
-		mockBehavior MockBehavior
-		req          *pb.EnrollUserRequest
-		want         *pb.EnrollUserResponse
-		wantErr      error
+		name    string
+		setup   func(repo *mocks.MockCourseRepo)
+		userID  string
+		wantErr error
 	}{
 		{
-			name: "success - user enrolled",
-			mockBehavior: func(repo *mocks.MockCourseRepo, pr *mocks.MockProducer, req *pb.EnrollUserRequest) {
-				repo.EXPECT().EnrollUser(mock.Anything, req.CourseId, req.UserId).
-					Return(domain.Enrollment{
-						CourseID:   req.CourseId,
-						StudentID:  req.UserId,
-						EnrolledAt: now,
-					}, nil)
-
-				pr.EXPECT().PublishUserEnrolled(events.UserEnrolled{
-					CourseID: req.CourseId,
-					UserID:   req.UserId,
-				}).Return(nil)
+			name: "teacher sees a hidden course",
+			setup: func(repo *mocks.MockCourseRepo) {
+				repo.EXPECT().GetByID(mock.Anything, courseID).
+					Return(domain.Course{ID: courseID, TeacherID: teacherID, Visibility: false}, nil)
 			},
-			req: &pb.EnrollUserRequest{
-				CourseId: courseID,
-				UserId:   studentID,
-			},
-			want: &pb.EnrollUserResponse{
-				Enrollment: &pb.Enrollment{
-					CourseId:   courseID,
-					StudentId:  studentID,
-					EnrolledAt: timestamppb.New(now),
-				},
-			},
+			userID:  teacherID,
+			wantErr: nil,
 		},
 		{
-			name:         "error - invalid course id",
-			mockBehavior: func(repo *mocks.MockCourseRepo, pr *mocks.MockProducer, req *pb.EnrollUserRequest) {},
-			req: &pb.EnrollUserRequest{
-				CourseId: "invalid-uuid",
-				UserId:   studentID,
+			name: "published course is visible to a student",
+			setup: func(repo *mocks.MockCourseRepo) {
+				repo.EXPECT().GetByID(mock.Anything, courseID).
+					Return(domain.Course{ID: courseID, TeacherID: teacherID, Visibility: true}, nil)
 			},
-			wantErr: status.Error(codes.InvalidArgument, "invalid course id"),
+			userID:  studentID,
+			wantErr: nil,
 		},
 		{
-			name:         "error - invalid user id",
-			mockBehavior: func(repo *mocks.MockCourseRepo, pr *mocks.MockProducer, req *pb.EnrollUserRequest) {},
-			req: &pb.EnrollUserRequest{
-				CourseId: courseID,
-				UserId:   "invalid-uuid",
+			name: "hidden course is rejected",
+			setup: func(repo *mocks.MockCourseRepo) {
+				repo.EXPECT().GetByID(mock.Anything, courseID).
+					Return(domain.Course{ID: courseID, TeacherID: teacherID, Visibility: false}, nil)
 			},
-			wantErr: status.Error(codes.InvalidArgument, "invalid user id"),
+			userID:  studentID,
+			wantErr: domain.ErrCourseHidden,
 		},
 		{
-			name: "error - internal server error",
-			mockBehavior: func(repo *mocks.MockCourseRepo, pr *mocks.MockProducer, req *pb.EnrollUserRequest) {
-				repo.EXPECT().EnrollUser(mock.Anything, req.CourseId, req.UserId).
-					Return(domain.Enrollment{}, errors.New("internal error"))
+			name: "missing course is not found",
+			setup: func(repo *mocks.MockCourseRepo) {
+				repo.EXPECT().GetByID(mock.Anything, courseID).
+					Return(domain.Course{}, domain.ErrNotFound)
 			},
-			req: &pb.EnrollUserRequest{
-				CourseId: courseID,
-				UserId:   studentID,
-			},
-			wantErr: status.Error(codes.Internal, "failed to enroll user"),
+			userID:  studentID,
+			wantErr: domain.ErrNotFound,
 		},
 	}
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := mocks.NewMockCourseRepo(t)
-			pr := mocks.NewMockProducer(t)
-			svc := service.NewCoursesService(slog.Default(), repo, pr)
-			tc.mockBehavior(repo, pr, tc.req)
-			got, err := svc.EnrollUser(context.Background(), tc.req)
+			tc.setup(repo)
 
+			_, err := newService(repo, nil).Get(context.Background(), courseID, tc.userID)
 			if tc.wantErr != nil {
-				assert.Error(t, err)
-				assert.Equal(t, tc.wantErr.Error(), err.Error())
+				assert.ErrorIs(t, err, tc.wantErr)
 				return
 			}
 			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
 		})
 	}
+}
+
+func TestCoursesService_Update(t *testing.T) {
+	courseID := uuid.NewString()
+	title := "new title"
+
+	testCases := []struct {
+		name    string
+		setup   func(repo *mocks.MockCourseRepo)
+		wantErr error
+	}{
+		{
+			name: "success",
+			setup: func(repo *mocks.MockCourseRepo) {
+				repo.EXPECT().Update(mock.Anything, mock.Anything).
+					Return(domain.Course{ID: courseID, Title: title}, nil)
+			},
+		},
+		{
+			name: "not found",
+			setup: func(repo *mocks.MockCourseRepo) {
+				repo.EXPECT().Update(mock.Anything, mock.Anything).
+					Return(domain.Course{}, domain.ErrNotFound)
+			},
+			wantErr: domain.ErrNotFound,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := mocks.NewMockCourseRepo(t)
+			tc.setup(repo)
+
+			_, err := newService(repo, nil).Update(context.Background(), dto.UpdateCourseDTO{ID: courseID, Title: &title})
+			if tc.wantErr != nil {
+				assert.ErrorIs(t, err, tc.wantErr)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}
+
+func TestCoursesService_Delete(t *testing.T) {
+	courseID := uuid.NewString()
+
+	testCases := []struct {
+		name    string
+		setup   func(repo *mocks.MockCourseRepo)
+		wantErr error
+	}{
+		{
+			name: "success",
+			setup: func(repo *mocks.MockCourseRepo) {
+				repo.EXPECT().Delete(mock.Anything, courseID).
+					Return(domain.Course{ID: courseID}, nil)
+			},
+		},
+		{
+			name: "not found",
+			setup: func(repo *mocks.MockCourseRepo) {
+				repo.EXPECT().Delete(mock.Anything, courseID).
+					Return(domain.Course{}, domain.ErrNotFound)
+			},
+			wantErr: domain.ErrNotFound,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := mocks.NewMockCourseRepo(t)
+			tc.setup(repo)
+
+			_, err := newService(repo, nil).Delete(context.Background(), courseID)
+			if tc.wantErr != nil {
+				assert.ErrorIs(t, err, tc.wantErr)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}
+
+func TestCoursesService_Enroll(t *testing.T) {
+	courseID := uuid.NewString()
+	studentID := uuid.NewString()
+	now := time.Now()
+
+	t.Run("publishes enrolment event", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		pr := mocks.NewMockProducer(t)
+
+		repo.EXPECT().EnrollUser(mock.Anything, courseID, studentID).
+			Return(domain.Enrollment{CourseID: courseID, StudentID: studentID, EnrolledAt: now}, nil)
+		pr.EXPECT().PublishUserEnrolled(events.UserEnrolled{CourseID: courseID, UserID: studentID}).
+			Return(nil)
+
+		got, err := newService(repo, pr).Enroll(context.Background(), courseID, studentID)
+		require.NoError(t, err)
+		assert.Equal(t, courseID, got.CourseID)
+		assert.Equal(t, studentID, got.StudentID)
+	})
+
+	t.Run("broker failure does not fail the enrolment", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		pr := mocks.NewMockProducer(t)
+
+		repo.EXPECT().EnrollUser(mock.Anything, courseID, studentID).
+			Return(domain.Enrollment{CourseID: courseID, StudentID: studentID}, nil)
+		pr.EXPECT().PublishUserEnrolled(mock.Anything).
+			Return(errors.New("kafka is down"))
+
+		_, err := newService(repo, pr).Enroll(context.Background(), courseID, studentID)
+		require.NoError(t, err)
+	})
+
+	t.Run("repository error is propagated", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		repo.EXPECT().EnrollUser(mock.Anything, courseID, studentID).
+			Return(domain.Enrollment{}, errors.New("constraint"))
+
+		_, err := newService(repo, nil).Enroll(context.Background(), courseID, studentID)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "failed to enroll user")
+	})
+}
+
+func TestCoursesService_Expel(t *testing.T) {
+	courseID := uuid.NewString()
+	studentID := uuid.NewString()
+
+	t.Run("publishes expulsion event", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		pr := mocks.NewMockProducer(t)
+
+		repo.EXPECT().ExpelUser(mock.Anything, courseID, studentID).
+			Return(domain.Enrollment{CourseID: courseID, StudentID: studentID}, nil)
+		pr.EXPECT().PublishUserExpelled(events.UserExpelled{CourseID: courseID, UserID: studentID}).
+			Return(nil)
+
+		_, err := newService(repo, pr).Expel(context.Background(), courseID, studentID)
+		require.NoError(t, err)
+	})
+
+	t.Run("missing enrolment is not found", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		repo.EXPECT().ExpelUser(mock.Anything, courseID, studentID).
+			Return(domain.Enrollment{}, domain.ErrNotFound)
+
+		_, err := newService(repo, nil).Expel(context.Background(), courseID, studentID)
+		assert.ErrorIs(t, err, domain.ErrNotFound)
+	})
 }
 
 func TestCoursesService_IsTeacher(t *testing.T) {
-	type MockBehavior func(svc *mocks.MockCourseRepo, req *pb.IsTeacherRequest)
-
 	courseID := uuid.NewString()
-	teacherID := uuid.NewString()
-	nonTeacherID := uuid.NewString()
+	userID := uuid.NewString()
 
-	testCases := []struct {
-		name         string
-		mockBehavior MockBehavior
-		req          *pb.IsTeacherRequest
-		want         *pb.IsTeacherResponse
-		wantErr      error
-	}{
-		{
-			name: "success - user is teacher",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.IsTeacherRequest) {
-				svc.EXPECT().IsTeacher(mock.Anything, req.CourseId, req.UserId).
-					Return(true, nil)
-			},
-			req: &pb.IsTeacherRequest{
-				CourseId: courseID,
-				UserId:   teacherID,
-			},
-			want: &pb.IsTeacherResponse{
-				IsTeacher: true,
-			},
-		},
-		{
-			name: "success - user is not teacher",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.IsTeacherRequest) {
-				svc.EXPECT().IsTeacher(mock.Anything, req.CourseId, req.UserId).
-					Return(false, nil)
-			},
-			req: &pb.IsTeacherRequest{
-				CourseId: courseID,
-				UserId:   nonTeacherID,
-			},
-			want: &pb.IsTeacherResponse{
-				IsTeacher: false,
-			},
-		},
-		{
-			name:         "error - invalid course id",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.IsTeacherRequest) {},
-			req: &pb.IsTeacherRequest{
-				CourseId: "invalid-uuid",
-				UserId:   teacherID,
-			},
-			wantErr: status.Error(codes.InvalidArgument, "invalid course id"),
-		},
-		{
-			name:         "error - invalid user id",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.IsTeacherRequest) {},
-			req: &pb.IsTeacherRequest{
-				CourseId: courseID,
-				UserId:   "invalid-uuid",
-			},
-			wantErr: status.Error(codes.InvalidArgument, "invalid user id"),
-		},
-		{
-			name: "error - internal server error",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.IsTeacherRequest) {
-				svc.EXPECT().IsTeacher(mock.Anything, req.CourseId, req.UserId).
-					Return(false, errors.New("internal error"))
-			},
-			req: &pb.IsTeacherRequest{
-				CourseId: courseID,
-				UserId:   teacherID,
-			},
-			wantErr: status.Error(codes.Internal, "failed to check teacher"),
-		},
-	}
+	repo := mocks.NewMockCourseRepo(t)
+	repo.EXPECT().IsTeacher(mock.Anything, courseID, userID).Return(true, nil)
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			repo := mocks.NewMockCourseRepo(t)
-			svc := service.NewCoursesService(slog.Default(), repo, nil)
-			tc.mockBehavior(repo, tc.req)
-			got, err := svc.IsTeacher(context.Background(), tc.req)
-
-			if tc.wantErr != nil {
-				assert.Error(t, err)
-				assert.Equal(t, tc.wantErr.Error(), err.Error())
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
-		})
-	}
+	got, err := newService(repo, nil).IsTeacher(context.Background(), courseID, userID)
+	require.NoError(t, err)
+	assert.True(t, got)
 }
 
 func TestCoursesService_IsMember(t *testing.T) {
-	type MockBehavior func(svc *mocks.MockCourseRepo, req *pb.IsMemberRequest)
-
 	courseID := uuid.NewString()
-	memberID := uuid.NewString()
-	nonMemberID := uuid.NewString()
-	teacherID := uuid.NewString()
+	userID := uuid.NewString()
 
-	testCases := []struct {
-		name         string
-		mockBehavior MockBehavior
-		req          *pb.IsMemberRequest
-		want         *pb.IsMemberResponse
-		wantErr      error
-	}{
-		{
-			name: "success - user is member",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.IsMemberRequest) {
-				svc.EXPECT().IsMember(mock.Anything, req.CourseId, req.UserId).
-					Return(true, nil)
-			},
-			req: &pb.IsMemberRequest{
-				CourseId: courseID,
-				UserId:   memberID,
-			},
-			want: &pb.IsMemberResponse{
-				IsMember: true,
-			},
-		},
-		{
-			name: "success - user is teacher (considered member)",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.IsMemberRequest) {
-				svc.EXPECT().IsMember(mock.Anything, req.CourseId, req.UserId).
-					Return(false, nil)
-				svc.EXPECT().IsTeacher(mock.Anything, req.CourseId, req.UserId).
-					Return(true, nil)
-			},
-			req: &pb.IsMemberRequest{
-				CourseId: courseID,
-				UserId:   teacherID,
-			},
-			want: &pb.IsMemberResponse{
-				IsMember: true,
-			},
-		},
-		{
-			name: "success - user is not member",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.IsMemberRequest) {
-				svc.EXPECT().IsMember(mock.Anything, req.CourseId, req.UserId).
-					Return(false, nil)
-				svc.EXPECT().IsTeacher(mock.Anything, req.CourseId, req.UserId).
-					Return(false, nil)
-			},
-			req: &pb.IsMemberRequest{
-				CourseId: courseID,
-				UserId:   nonMemberID,
-			},
-			want: &pb.IsMemberResponse{
-				IsMember: false,
-			},
-		},
-		{
-			name:         "error - invalid course id",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.IsMemberRequest) {},
-			req: &pb.IsMemberRequest{
-				CourseId: "invalid-uuid",
-				UserId:   memberID,
-			},
-			wantErr: status.Error(codes.InvalidArgument, "invalid course id"),
-		},
-		{
-			name:         "error - invalid user id",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.IsMemberRequest) {},
-			req: &pb.IsMemberRequest{
-				CourseId: courseID,
-				UserId:   "invalid-uuid",
-			},
-			wantErr: status.Error(codes.InvalidArgument, "invalid user id"),
-		},
-		{
-			name: "error - internal server error (isMember check)",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.IsMemberRequest) {
-				svc.EXPECT().IsMember(mock.Anything, req.CourseId, req.UserId).
-					Return(false, errors.New("internal error"))
-			},
-			req: &pb.IsMemberRequest{
-				CourseId: courseID,
-				UserId:   memberID,
-			},
-			wantErr: status.Error(codes.Internal, "failed to check member"),
-		},
-		{
-			name: "error - internal server error (isTeacher check)",
-			mockBehavior: func(svc *mocks.MockCourseRepo, req *pb.IsMemberRequest) {
-				svc.EXPECT().IsMember(mock.Anything, req.CourseId, req.UserId).
-					Return(false, nil)
-				svc.EXPECT().IsTeacher(mock.Anything, req.CourseId, req.UserId).
-					Return(false, errors.New("internal error"))
-			},
-			req: &pb.IsMemberRequest{
-				CourseId: courseID,
-				UserId:   teacherID,
-			},
-			wantErr: status.Error(codes.Internal, "failed to check teacher"),
-		},
-	}
+	t.Run("member needs no teacher lookup", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		repo.EXPECT().IsMember(mock.Anything, courseID, userID).Return(true, nil)
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			repo := mocks.NewMockCourseRepo(t)
-			svc := service.NewCoursesService(slog.Default(), repo, nil)
-			tc.mockBehavior(repo, tc.req)
-			got, err := svc.IsMember(context.Background(), tc.req)
+		got, err := newService(repo, nil).IsMember(context.Background(), courseID, userID)
+		require.NoError(t, err)
+		assert.True(t, got)
+	})
 
-			if tc.wantErr != nil {
-				assert.Error(t, err)
-				assert.Equal(t, tc.wantErr.Error(), err.Error())
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
-		})
-	}
+	t.Run("teacher counts as member", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		repo.EXPECT().IsMember(mock.Anything, courseID, userID).Return(false, nil)
+		repo.EXPECT().IsTeacher(mock.Anything, courseID, userID).Return(true, nil)
+
+		got, err := newService(repo, nil).IsMember(context.Background(), courseID, userID)
+		require.NoError(t, err)
+		assert.True(t, got)
+	})
+
+	t.Run("stranger is not a member", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		repo.EXPECT().IsMember(mock.Anything, courseID, userID).Return(false, nil)
+		repo.EXPECT().IsTeacher(mock.Anything, courseID, userID).Return(false, nil)
+
+		got, err := newService(repo, nil).IsMember(context.Background(), courseID, userID)
+		require.NoError(t, err)
+		assert.False(t, got)
+	})
+
+	t.Run("membership check failure is classified", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		repo.EXPECT().IsMember(mock.Anything, courseID, userID).Return(false, errors.New("db is down"))
+
+		_, err := newService(repo, nil).IsMember(context.Background(), courseID, userID)
+		assert.ErrorIs(t, err, domain.ErrCheckMember)
+	})
+
+	t.Run("teacher check failure is classified", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		repo.EXPECT().IsMember(mock.Anything, courseID, userID).Return(false, nil)
+		repo.EXPECT().IsTeacher(mock.Anything, courseID, userID).Return(false, errors.New("db is down"))
+
+		_, err := newService(repo, nil).IsMember(context.Background(), courseID, userID)
+		assert.ErrorIs(t, err, domain.ErrCheckTeacher)
+	})
+}
+
+func TestCoursesService_ListForUser(t *testing.T) {
+	userID := uuid.NewString()
+	older := time.Now().Add(-time.Hour)
+	newer := time.Now()
+
+	repo := mocks.NewMockCourseRepo(t)
+	repo.EXPECT().ListByTeacherID(mock.Anything, userID).
+		Return([]domain.Course{{ID: "own", CreatedAt: older}}, nil)
+	repo.EXPECT().ListByStudentID(mock.Anything, userID).
+		Return([]domain.Course{{ID: "enrolled", CreatedAt: newer}}, nil)
+
+	courses, err := newService(repo, nil).ListForUser(context.Background(), userID)
+	require.NoError(t, err)
+	require.Len(t, courses, 2)
+	assert.Equal(t, "enrolled", courses[0].ID, "newest course must come first")
+	assert.Equal(t, "own", courses[1].ID)
+}
+
+func TestCoursesService_ListStudents(t *testing.T) {
+	courseID := uuid.NewString()
+
+	repo := mocks.NewMockCourseRepo(t)
+	repo.EXPECT().ListCourseStudents(mock.Anything, courseID, int32(0), int32(20)).
+		Return([]domain.Student{{UserID: "s-1"}}, int32(1), nil)
+
+	students, total, err := newService(repo, nil).ListStudents(context.Background(), courseID, 0, 20)
+	require.NoError(t, err)
+	assert.Len(t, students, 1)
+	assert.Equal(t, int32(1), total)
 }

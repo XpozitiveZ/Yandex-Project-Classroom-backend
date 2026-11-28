@@ -13,7 +13,7 @@ import (
 
 type taskRepo struct {
 	storage *sqlx.DB
-	qb      sq.StatementBuilderType // Query Builder для удобного составления запросов
+	qb      sq.StatementBuilderType
 }
 
 func NewTaskRepo(storage *sqlx.DB) *taskRepo {
@@ -54,7 +54,7 @@ func (r *taskRepo) Create(ctx context.Context, payload dto.CreateTaskDTO) (domai
 		return domain.Task{}, err
 	}
 
-	return task.ToEntity(), nil
+	return task.ToDomain(), nil
 }
 
 func (r *taskRepo) GetByID(ctx context.Context, id string) (domain.Task, error) {
@@ -73,7 +73,7 @@ func (r *taskRepo) GetByID(ctx context.Context, id string) (domain.Task, error) 
 		return domain.Task{}, err
 	}
 
-	return task.ToEntity(), nil
+	return task.ToDomain(), nil
 }
 
 func (r *taskRepo) ListByCourseID(ctx context.Context, courseID string) ([]domain.Task, error) {
@@ -94,7 +94,7 @@ func (r *taskRepo) ListByCourseID(ctx context.Context, courseID string) ([]domai
 
 	result := make([]domain.Task, len(tasks))
 	for i, task := range tasks {
-		result[i] = task.ToEntity()
+		result[i] = task.ToDomain()
 	}
 
 	return result, nil
@@ -112,7 +112,6 @@ func (r *taskRepo) Update(ctx context.Context, task domain.Task) error {
 	return err
 }
 
-// Метод проверяет наличие записи в БД и удаляет ее
 func (r *taskRepo) Delete(ctx context.Context, id string) error {
 	query, args := r.qb.
 		Delete("tasks").
@@ -157,7 +156,7 @@ func (r *taskRepo) ListByStudentID(ctx context.Context, studentID, courseID stri
 
 	result := make([]domain.StudentTask, len(tasks))
 	for i, task := range tasks {
-		result[i] = task.ToEntity()
+		result[i] = task.ToDomain()
 	}
 
 	return result, nil

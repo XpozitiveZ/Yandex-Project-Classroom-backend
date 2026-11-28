@@ -5,8 +5,8 @@
 package service
 
 import (
+	"Classroom/Auth/internal/domain"
 	"Classroom/Auth/internal/dto"
-	"Classroom/Auth/internal/entities"
 	"context"
 
 	mock "github.com/stretchr/testify/mock"
@@ -40,22 +40,22 @@ func (_m *MockUserRepo) EXPECT() *MockUserRepo_Expecter {
 }
 
 // Create provides a mock function for the type MockUserRepo
-func (_mock *MockUserRepo) Create(ctx context.Context, dto1 dto.CreateUserDTO) (entities.User, error) {
+func (_mock *MockUserRepo) Create(ctx context.Context, dto1 dto.CreateUserDTO) (domain.User, error) {
 	ret := _mock.Called(ctx, dto1)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Create")
 	}
 
-	var r0 entities.User
+	var r0 domain.User
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, dto.CreateUserDTO) (entities.User, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, dto.CreateUserDTO) (domain.User, error)); ok {
 		return returnFunc(ctx, dto1)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, dto.CreateUserDTO) entities.User); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, dto.CreateUserDTO) domain.User); ok {
 		r0 = returnFunc(ctx, dto1)
 	} else {
-		r0 = ret.Get(0).(entities.User)
+		r0 = ret.Get(0).(domain.User)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, dto.CreateUserDTO) error); ok {
 		r1 = returnFunc(ctx, dto1)
@@ -84,33 +84,33 @@ func (_c *MockUserRepo_Create_Call) Run(run func(ctx context.Context, dto1 dto.C
 	return _c
 }
 
-func (_c *MockUserRepo_Create_Call) Return(user entities.User, err error) *MockUserRepo_Create_Call {
+func (_c *MockUserRepo_Create_Call) Return(user domain.User, err error) *MockUserRepo_Create_Call {
 	_c.Call.Return(user, err)
 	return _c
 }
 
-func (_c *MockUserRepo_Create_Call) RunAndReturn(run func(ctx context.Context, dto1 dto.CreateUserDTO) (entities.User, error)) *MockUserRepo_Create_Call {
+func (_c *MockUserRepo_Create_Call) RunAndReturn(run func(ctx context.Context, dto1 dto.CreateUserDTO) (domain.User, error)) *MockUserRepo_Create_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetByEmail provides a mock function for the type MockUserRepo
-func (_mock *MockUserRepo) GetByEmail(ctx context.Context, email string) (entities.User, error) {
+func (_mock *MockUserRepo) GetByEmail(ctx context.Context, email string) (domain.User, error) {
 	ret := _mock.Called(ctx, email)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetByEmail")
 	}
 
-	var r0 entities.User
+	var r0 domain.User
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (entities.User, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (domain.User, error)); ok {
 		return returnFunc(ctx, email)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) entities.User); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) domain.User); ok {
 		r0 = returnFunc(ctx, email)
 	} else {
-		r0 = ret.Get(0).(entities.User)
+		r0 = ret.Get(0).(domain.User)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
 		r1 = returnFunc(ctx, email)
@@ -139,33 +139,33 @@ func (_c *MockUserRepo_GetByEmail_Call) Run(run func(ctx context.Context, email 
 	return _c
 }
 
-func (_c *MockUserRepo_GetByEmail_Call) Return(user entities.User, err error) *MockUserRepo_GetByEmail_Call {
+func (_c *MockUserRepo_GetByEmail_Call) Return(user domain.User, err error) *MockUserRepo_GetByEmail_Call {
 	_c.Call.Return(user, err)
 	return _c
 }
 
-func (_c *MockUserRepo_GetByEmail_Call) RunAndReturn(run func(ctx context.Context, email string) (entities.User, error)) *MockUserRepo_GetByEmail_Call {
+func (_c *MockUserRepo_GetByEmail_Call) RunAndReturn(run func(ctx context.Context, email string) (domain.User, error)) *MockUserRepo_GetByEmail_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetByID provides a mock function for the type MockUserRepo
-func (_mock *MockUserRepo) GetByID(ctx context.Context, id string) (entities.User, error) {
+func (_mock *MockUserRepo) GetByID(ctx context.Context, id string) (domain.User, error) {
 	ret := _mock.Called(ctx, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetByID")
 	}
 
-	var r0 entities.User
+	var r0 domain.User
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (entities.User, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (domain.User, error)); ok {
 		return returnFunc(ctx, id)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) entities.User); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) domain.User); ok {
 		r0 = returnFunc(ctx, id)
 	} else {
-		r0 = ret.Get(0).(entities.User)
+		r0 = ret.Get(0).(domain.User)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
 		r1 = returnFunc(ctx, id)
@@ -194,12 +194,12 @@ func (_c *MockUserRepo_GetByID_Call) Run(run func(ctx context.Context, id string
 	return _c
 }
 
-func (_c *MockUserRepo_GetByID_Call) Return(user entities.User, err error) *MockUserRepo_GetByID_Call {
+func (_c *MockUserRepo_GetByID_Call) Return(user domain.User, err error) *MockUserRepo_GetByID_Call {
 	_c.Call.Return(user, err)
 	return _c
 }
 
-func (_c *MockUserRepo_GetByID_Call) RunAndReturn(run func(ctx context.Context, id string) (entities.User, error)) *MockUserRepo_GetByID_Call {
+func (_c *MockUserRepo_GetByID_Call) RunAndReturn(run func(ctx context.Context, id string) (domain.User, error)) *MockUserRepo_GetByID_Call {
 	_c.Call.Return(run)
 	return _c
 }

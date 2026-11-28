@@ -3,8 +3,8 @@ package controller_test
 import (
 	"Classroom/Auth/internal/controller"
 	mocks "Classroom/Auth/internal/controller/mocks"
+	"Classroom/Auth/internal/domain"
 	"Classroom/Auth/internal/dto"
-	"Classroom/Auth/internal/service"
 	pb "Classroom/Auth/pkg/api/auth"
 	"context"
 	"log/slog"
@@ -64,7 +64,7 @@ func TestAuthController_Register(t *testing.T) {
 					Password:  req.Password,
 					FirstName: req.FirstName,
 					LastName:  req.LastName,
-				}).Return("", service.ErrUserAlreadyExists)
+				}).Return("", domain.ErrUserAlreadyExists)
 			},
 			req: &pb.RegisterRequest{
 				Email:     "email@email.com",
@@ -134,7 +134,7 @@ func TestAuthController_Login(t *testing.T) {
 				svc.EXPECT().Login(mock.Anything, dto.LoginDTO{
 					Email:    req.Email,
 					Password: req.Password,
-				}).Return(dto.TokensDTO{}, service.ErrInvalidCredentials)
+				}).Return(dto.TokensDTO{}, domain.ErrInvalidCredentials)
 			},
 			req: &pb.LoginRequest{
 				Email:    "email@email.com",
@@ -185,7 +185,7 @@ func TestAuthController_Refresh(t *testing.T) {
 		{
 			name: "invalid token",
 			mockBehavior: func(svc *mocks.MockAuthService, req *pb.RefreshRequest) {
-				svc.EXPECT().Refresh(mock.Anything, req.RefreshToken).Return("", service.ErrInvalidToken)
+				svc.EXPECT().Refresh(mock.Anything, req.RefreshToken).Return("", domain.ErrInvalidToken)
 			},
 			req: &pb.RefreshRequest{
 				RefreshToken: "token",

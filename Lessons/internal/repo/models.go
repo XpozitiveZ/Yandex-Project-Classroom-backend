@@ -13,7 +13,7 @@ type Lesson struct {
 	CreatedAt time.Time `db:"created_at"`
 }
 
-func (l Lesson) ToEntity() domain.Lesson {
+func (l Lesson) ToDomain() domain.Lesson {
 	return domain.Lesson{
 		ID:        l.ID,
 		CourseID:  l.CourseID,

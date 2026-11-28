@@ -23,7 +23,7 @@ type Producer interface {
 }
 
 type lessonService struct {
-	logger   *slog.Logger // Для дебага и информации, ошибки логируются в контроллере
+	logger   *slog.Logger
 	lessons  LessonRepo
 	producer Producer
 }

@@ -126,7 +126,7 @@ func (s *AuthServiceClient) GetUserInfo(ctx context.Context, rc *redis.Client, r
 	}
 
 	resp = NewGetUserInfoResponse(pbresp)
-	rds.Put(rc, ctx, "Auth.GetUserInfo", req.UserID, resp, 24 * time.Hour)
+	rds.Put(rc, ctx, "Auth.GetUserInfo", req.UserID, resp, 24*time.Hour)
 
 	logger.Debug(ctx, "Auth.GetUserInfo succeed")
 	return resp, nil

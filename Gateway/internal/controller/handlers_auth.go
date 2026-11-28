@@ -1,4 +1,4 @@
-package server
+package controller
 
 import (
 	"Classroom/Gateway/internal/auth"
@@ -94,7 +94,7 @@ func (s *Server) LoginHandler(w http.ResponseWriter, r *http.Request) {
 // @Produce json
 // @Param request body auth.RefreshRequest true "Refresh токен"
 // @Success 200 {object} auth.RefreshResponse
-// @Failure 401 {object} ErrorResponse "Неверный токен"
+// @Failure 401 {object} ErrorResponse "Неверный refresh-токен"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
 // @Router /auth/refresh [post]
@@ -128,8 +128,9 @@ func (s *Server) RefreshHandler(w http.ResponseWriter, r *http.Request) {
 // @Accept json
 // @Produce json
 // @Security BearerAuth
-// @Param request body auth.LogoutRequest true "Данные для выхода"
+// @Param request body auth.LogoutRequest true "Refresh-токен для отзыва"
 // @Success 200 {object} auth.LogoutResponse
+// @Failure 401 {object} ErrorResponse "Требуется авторизация"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
 // @Router /auth/logout [post]
@@ -159,10 +160,11 @@ func (s *Server) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 // @Tags Auth
 // @Produce json
 // @Security BearerAuth
-// @Param user_id query string true "Идентификатор пользователя" example(44e7f029-82cc-46f5-83e8-34b7d056ce32)
+// @Param user_id query string true "ID пользователя" example(44e7f029-82cc-46f5-83e8-34b7d056ce32)
 // @Success 200 {object} auth.GetUserInfoResponse
 // @Failure 400 {object} ErrorResponse "Некорректные данные"
 // @Failure 401 {object} ErrorResponse "Требуется авторизация"
+// @Failure 404 {object} ErrorResponse "Пользователь не найден"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
 // @Router /auth/user-info [get]

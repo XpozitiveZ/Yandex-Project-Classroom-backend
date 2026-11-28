@@ -5,3 +5,6 @@ packages:
     interfaces:
       CourseRepo:
       Producer:
+  Classroom/Courses/internal/controller:
+    interfaces:
+      CoursesService:

@@ -1,12 +1,11 @@
 package service
 
 import (
-	"Classroom/Auth/internal/config"
+	"Classroom/Auth/internal/domain"
 	"Classroom/Auth/internal/dto"
-	"Classroom/Auth/internal/entities"
-	"Classroom/Auth/pkg/e"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -14,25 +13,31 @@ import (
 )
 
 type UserRepo interface {
-	Create(ctx context.Context, dto dto.CreateUserDTO) (entities.User, error)
-	GetByEmail(ctx context.Context, email string) (entities.User, error)
-	GetByID(ctx context.Context, id string) (entities.User, error)
+	Create(ctx context.Context, dto dto.CreateUserDTO) (domain.User, error)
+	GetByEmail(ctx context.Context, email string) (domain.User, error)
+	GetByID(ctx context.Context, id string) (domain.User, error)
 }
 
 type TokenRepo interface {
 	Create(ctx context.Context, userID string, ttl time.Duration) (string, error)
-	GetInfoByToken(ctx context.Context, token string) (entities.RefreshToken, error)
+	GetInfoByToken(ctx context.Context, token string) (domain.RefreshToken, error)
 	Revoke(ctx context.Context, token string) (bool, error)
 }
 
-type authService struct {
-	logger *slog.Logger // Для дебага и информации, ошибки логируются выше
-	users  UserRepo
-	tokens TokenRepo
-	conf   config.Auth
+type Config struct {
+	JwtSecret  string
+	AccessTTL  time.Duration
+	RefreshTTL time.Duration
 }
 
-func NewAuthService(logger *slog.Logger, users UserRepo, tokens TokenRepo, conf config.Auth) *authService {
+type authService struct {
+	logger *slog.Logger
+	users  UserRepo
+	tokens TokenRepo
+	conf   Config
+}
+
+func NewAuthService(logger *slog.Logger, users UserRepo, tokens TokenRepo, conf Config) *authService {
 	return &authService{
 		logger: logger.With(slog.String("service", "auth")),
 		users:  users,
@@ -42,13 +47,11 @@ func NewAuthService(logger *slog.Logger, users UserRepo, tokens TokenRepo, conf 
 }
 
 func (a *authService) Register(ctx context.Context, payload dto.RegisterDTO) (string, error) {
-	// Хешируем пароль
 	passwordHash, err := bcrypt.GenerateFromPassword([]byte(payload.Password), bcrypt.DefaultCost)
 	if err != nil {
-		return "", e.Wrap(err, "failed to hash password")
+		return "", fmt.Errorf("failed to hash password: %w", err)
 	}
 
-	// Метод проверяет unique constraint на email, и возвращает ErrUserAlreadyExists
 	user, err := a.users.Create(ctx, dto.CreateUserDTO{
 		Email:        payload.Email,
 		PasswordHash: passwordHash,
@@ -56,7 +59,7 @@ func (a *authService) Register(ctx context.Context, payload dto.RegisterDTO) (st
 		LastName:     payload.LastName,
 	})
 	if err != nil {
-		return "", e.Wrap(err, "failed to create user")
+		return "", fmt.Errorf("failed to create user: %w", err)
 	}
 
 	a.logger.Info("user registered", "id", user.ID)
@@ -64,30 +67,26 @@ func (a *authService) Register(ctx context.Context, payload dto.RegisterDTO) (st
 }
 
 func (a *authService) Login(ctx context.Context, payload dto.LoginDTO) (dto.TokensDTO, error) {
-	// Проверяем существует ли пользователь
 	user, err := a.users.GetByEmail(ctx, payload.Email)
-	if errors.Is(err, ErrUserNotFound) {
-		return dto.TokensDTO{}, ErrInvalidCredentials
+	if errors.Is(err, domain.ErrUserNotFound) {
+		return dto.TokensDTO{}, domain.ErrInvalidCredentials
 	}
 	if err != nil {
-		return dto.TokensDTO{}, e.Wrap(err, "failed to get user by email")
+		return dto.TokensDTO{}, fmt.Errorf("failed to get user by email: %w", err)
 	}
 
-	// Проверяем пароль
 	if bcrypt.CompareHashAndPassword(user.PasswordHash, []byte(payload.Password)) != nil {
-		return dto.TokensDTO{}, ErrInvalidCredentials
+		return dto.TokensDTO{}, domain.ErrInvalidCredentials
 	}
 
-	// Создаем refreshToken
 	refreshToken, err := a.tokens.Create(ctx, user.ID, a.conf.RefreshTTL)
 	if err != nil {
-		return dto.TokensDTO{}, e.Wrap(err, "failed to create refresh token")
+		return dto.TokensDTO{}, fmt.Errorf("failed to create refresh token: %w", err)
 	}
 
-	// Создаем accessToken
 	accessToken, err := SignJWT(user.ID, user.IsSuperUser, []byte(a.conf.JwtSecret), a.conf.AccessTTL)
 	if err != nil {
-		return dto.TokensDTO{}, e.Wrap(err, "failed to sign access token")
+		return dto.TokensDTO{}, fmt.Errorf("failed to sign access token: %w", err)
 	}
 
 	a.logger.Info("user logged in", "id", user.ID)
@@ -95,42 +94,41 @@ func (a *authService) Login(ctx context.Context, payload dto.LoginDTO) (dto.Toke
 }
 
 func (a *authService) Refresh(ctx context.Context, refreshToken string) (string, error) {
-	// Получаем информацию по токену
 	info, err := a.tokens.GetInfoByToken(ctx, refreshToken)
-	if errors.Is(err, ErrInvalidToken) {
-		return "", ErrInvalidToken
+	if errors.Is(err, domain.ErrInvalidToken) {
+		return "", domain.ErrInvalidToken
 	}
 	if err != nil {
-		return "", e.Wrap(err, "failed to get refresh token info")
+		return "", fmt.Errorf("failed to get refresh token info: %w", err)
 	}
 
 	if info.ExpiresAt.Before(time.Now()) {
-		return "", ErrInvalidToken
+		return "", domain.ErrInvalidToken
 	}
 
-	// Получаем актуальную информацию о пользователе
 	user, err := a.users.GetByID(ctx, info.UserID)
 	if err != nil {
-		return "", e.Wrap(err, "failed to get user by id")
+		return "", fmt.Errorf("failed to get user by id: %w", err)
 	}
 
-	// Создаем accessToken
 	accessToken, err := SignJWT(user.ID, user.IsSuperUser, []byte(a.conf.JwtSecret), a.conf.AccessTTL)
 	if err != nil {
-		return "", e.Wrap(err, "failed to sign access token")
+		return "", fmt.Errorf("failed to sign access token: %w", err)
 	}
 	return accessToken, nil
 }
 
 func (a *authService) Logout(ctx context.Context, refreshToken string) error {
-	// Удаляем refreshToken
 	revoked, err := a.tokens.Revoke(ctx, refreshToken)
+	if err != nil {
+		return fmt.Errorf("failed to revoke refresh token: %w", err)
+	}
 	if revoked {
 		a.logger.Info("user logged out")
 	}
-	return e.WrapIfErr(err, "failed to revoke refresh token")
+	return nil
 }
 
-func (a *authService) GetUserInfo(ctx context.Context, userID string) (entities.User, error) {
+func (a *authService) GetUserInfo(ctx context.Context, userID string) (domain.User, error) {
 	return a.users.GetByID(ctx, userID)
 }

@@ -14,7 +14,7 @@ type StudentTask struct {
 	CreatedAt time.Time `db:"created_at"`
 }
 
-func (t StudentTask) ToEntity() domain.StudentTask {
+func (t StudentTask) ToDomain() domain.StudentTask {
 	return domain.StudentTask{
 		ID:        t.ID,
 		CourseID:  t.CourseID,
@@ -33,7 +33,7 @@ type Task struct {
 	CreatedAt time.Time `db:"created_at"`
 }
 
-func (t Task) ToEntity() domain.Task {
+func (t Task) ToDomain() domain.Task {
 	return domain.Task{
 		ID:        t.ID,
 		CourseID:  t.CourseID,
@@ -49,7 +49,7 @@ type TaskStatus struct {
 	Completed bool   `db:"completed"`
 }
 
-func (t TaskStatus) ToEntity() domain.TaskStatus {
+func (t TaskStatus) ToDomain() domain.TaskStatus {
 	return domain.TaskStatus{
 		UserID:    t.UserID,
 		TaskID:    t.TaskID,

@@ -1,4 +1,4 @@
-package server
+package controller
 
 import (
 	"Classroom/Gateway/internal/courses"
@@ -31,7 +31,7 @@ func JSONHandlerWrapper[T any](handler http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-func QueryHandlerWrapper[T any](handler http.HandlerFunc)  http.HandlerFunc {
+func QueryHandlerWrapper[T any](handler http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := app.NewLogger(r.Context(), true)
 
@@ -93,7 +93,7 @@ func (s *Server) IsStudent(ctx context.Context, courseID string) (bool, error) {
 
 	logger.Debug(ctx, "claims", slog.Any("status", ok))
 	req := courses.IsMemberRequest{
-		UserID: claims.UserID,
+		UserID:   claims.UserID,
 		CourseID: courseID,
 	}
 
@@ -110,7 +110,7 @@ func (s *Server) IsTeacher(ctx context.Context, courseID string) (bool, error) {
 
 	logger.Debug(ctx, "claims", slog.Any("status", ok))
 	req := courses.IsTeacherRequest{
-		UserID: claims.UserID,
+		UserID:   claims.UserID,
 		CourseID: courseID,
 	}
 
@@ -118,7 +118,7 @@ func (s *Server) IsTeacher(ctx context.Context, courseID string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	
+
 	return resp.IsTeacher, nil
 }
 
@@ -127,7 +127,7 @@ func (s *Server) IsMember(ctx context.Context, courseID string) (bool, error) {
 
 	logger.Debug(ctx, "claims", slog.Any("status", ok))
 	req1 := courses.IsMemberRequest{
-		UserID: claims.UserID,
+		UserID:   claims.UserID,
 		CourseID: courseID,
 	}
 
@@ -141,7 +141,7 @@ func (s *Server) IsMember(ctx context.Context, courseID string) (bool, error) {
 	}
 
 	req2 := courses.IsTeacherRequest{
-		UserID: claims.UserID,
+		UserID:   claims.UserID,
 		CourseID: courseID,
 	}
 

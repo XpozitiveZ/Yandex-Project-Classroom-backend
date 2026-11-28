@@ -1,4 +1,4 @@
-package server
+package controller
 
 import (
 	"Classroom/Gateway/internal/courses"
@@ -49,7 +49,7 @@ func (s *Server) CreateCourseHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = redis.Put(s.Redis, r.Context(), "Courses.IsTeacher", fmt.Sprintf("%s:%s", resp.Course.TeacherID, resp.Course.CourseID), courses.IsTeacherResponse{IsTeacher: true}, 24 * time.Hour)
+	err = redis.Put(s.Redis, r.Context(), "Courses.IsTeacher", fmt.Sprintf("%s:%s", resp.Course.TeacherID, resp.Course.CourseID), courses.IsTeacherResponse{IsTeacher: true}, 24*time.Hour)
 	logger.Debug(r.Context(), "Courses.IsTeacher cached", slog.Any("error", err))
 
 	WriteJSON(w, resp, http.StatusCreated)
@@ -124,7 +124,7 @@ func (s *Server) GetCourseHandler(w http.ResponseWriter, r *http.Request) {
 
 // GetCoursesHandler возвращает список курсов
 // @Summary Получение списка курсов
-// @Description Возвращает список курсов с возможностью фильтрации по пользователю
+// @Description Возвращает все курсы, где текущий пользователь учитель или студент
 // @Tags Courses
 // @Produce json
 // @Security BearerAuth
@@ -137,7 +137,7 @@ func (s *Server) GetCourseHandler(w http.ResponseWriter, r *http.Request) {
 func (s *Server) GetCoursesHandler(w http.ResponseWriter, r *http.Request) {
 	body := GetBody[courses.GetCoursesRequest](r.Context())
 	claims, _ := GetClaims(r.Context())
-	body.UserID = claims.UserID	
+	body.UserID = claims.UserID
 
 	resp, err := s.Courses.GetCourses(r.Context(), body)
 	if err != nil {
@@ -161,7 +161,7 @@ func (s *Server) GetCoursesHandler(w http.ResponseWriter, r *http.Request) {
 
 // GetCoursesByStudentHandler возвращает курсы студента
 // @Summary Получение курсов студента
-// @Description Возвращает список курсов, на которые записан студент
+// @Description Возвращает курсы, на которые записан текущий пользователь
 // @Tags Courses
 // @Produce json
 // @Security BearerAuth
@@ -198,7 +198,7 @@ func (s *Server) GetCoursesByStudentHandler(w http.ResponseWriter, r *http.Reque
 
 // GetCoursesByTeacherHandler возвращает курсы преподавателя
 // @Summary Получение курсов преподавателя
-// @Description Возвращает список курсов, которые ведет преподаватель
+// @Description Возвращает курсы, которые ведёт текущий пользователь
 // @Tags Courses
 // @Produce json
 // @Security BearerAuth
@@ -408,7 +408,7 @@ func (s *Server) EnrollUserHandler(w http.ResponseWriter, r *http.Request) {
 		Forbidden(w)
 		return
 	}
-	
+
 	resp, err := s.Courses.EnrollUser(r.Context(), body)
 	if err != nil {
 		logger.Error(r.Context(), "Handler courses.EnrollUser error", slog.Any("error", err))
@@ -428,7 +428,7 @@ func (s *Server) EnrollUserHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = redis.Put(s.Redis, r.Context(), "Courses.IsMember", fmt.Sprintf("%s:%s", body.UserID, body.CourseID), courses.IsMemberResponse{IsMember: true}, 24 * time.Hour)
+	err = redis.Put(s.Redis, r.Context(), "Courses.IsMember", fmt.Sprintf("%s:%s", body.UserID, body.CourseID), courses.IsMemberResponse{IsMember: true}, 24*time.Hour)
 	logger.Debug(r.Context(), "Courses.IsMember cached", slog.Any("error", err))
 
 	WriteJSON(w, resp, http.StatusOK)
@@ -512,7 +512,7 @@ func (s *Server) ExpelUserHandler(w http.ResponseWriter, r *http.Request) {
 // @Param index query int true "Начальный индекс (для пагинации)" default(0) minimum(0)
 // @Param limit query int true "Лимит записей (для пагинации)" default(10) minimum(1) maximum(100)
 // @Success 200 {object} courses.GetCourseStudentsResponse
-// @Failure 400 {object} ErrorResponse "Некорректыные параметр"
+// @Failure 400 {object} ErrorResponse "Некорректные параметры пагинации"
 // @Failure 401 {object} ErrorResponse "Требуется авторизация"
 // @Failure 403 {object} ErrorResponse "Доступ запрещён"
 // @Failure 404 {object} ErrorResponse "Курс не найден"

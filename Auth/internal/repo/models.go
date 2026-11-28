@@ -1,7 +1,7 @@
 package repo
 
 import (
-	"Classroom/Auth/internal/entities"
+	"Classroom/Auth/internal/domain"
 	"time"
 )
 
@@ -14,8 +14,8 @@ type User struct {
 	LastName     string `db:"last_name"`
 }
 
-func (u User) ToEntity() entities.User {
-	return entities.User{
+func (u User) ToDomain() domain.User {
+	return domain.User{
 		ID:           u.ID,
 		Email:        u.Email,
 		PasswordHash: u.PasswordHash,
@@ -30,8 +30,8 @@ type RefreshToken struct {
 	ExpiresAt int64  `json:"expires_at"`
 }
 
-func (r RefreshToken) ToEntity() entities.RefreshToken {
-	return entities.RefreshToken{
+func (r RefreshToken) ToDomain() domain.RefreshToken {
+	return domain.RefreshToken{
 		UserID:    r.UserID,
 		ExpiresAt: time.Unix(r.ExpiresAt, 0),
 	}

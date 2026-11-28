@@ -1,0 +1,329 @@
+package controller
+
+import (
+	"Classroom/Courses/internal/domain"
+	"Classroom/Courses/internal/dto"
+	pb "Classroom/Courses/pkg/api/courses"
+	"context"
+	"errors"
+	"log/slog"
+	"time"
+
+	"github.com/go-playground/validator/v10"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+)
+
+type CoursesService interface {
+	Create(ctx context.Context, payload dto.CreateCourseDTO) (domain.Course, error)
+	Get(ctx context.Context, courseID, userID string) (domain.Course, error)
+	Update(ctx context.Context, payload dto.UpdateCourseDTO) (domain.Course, error)
+	Delete(ctx context.Context, courseID string) (domain.Course, error)
+
+	Enroll(ctx context.Context, courseID, userID string) (domain.Enrollment, error)
+	Expel(ctx context.Context, courseID, userID string) (domain.Enrollment, error)
+
+	IsTeacher(ctx context.Context, courseID, userID string) (bool, error)
+	IsMember(ctx context.Context, courseID, userID string) (bool, error)
+
+	ListForUser(ctx context.Context, userID string) ([]domain.Course, error)
+	ListByStudent(ctx context.Context, studentID string) ([]domain.Course, error)
+	ListByTeacher(ctx context.Context, teacherID string) ([]domain.Course, error)
+	ListStudents(ctx context.Context, courseID string, index, limit int32) ([]domain.Student, int32, error)
+}
+
+type coursesController struct {
+	svc      CoursesService
+	logger   *slog.Logger
+	validate *validator.Validate
+	pb.UnimplementedCoursesServiceServer
+}
+
+func NewCoursesController(logger *slog.Logger, svc CoursesService) *coursesController {
+	validate := validator.New()
+	return &coursesController{svc: svc, logger: logger, validate: validate}
+}
+
+func (c *coursesController) Init(srv *grpc.Server) {
+	pb.RegisterCoursesServiceServer(srv, c)
+}
+
+func (c *coursesController) CreateCourse(ctx context.Context, req *pb.CreateCourseRequest) (*pb.CreateCourseResponse, error) {
+	payload := dto.CreateCourseDTO{
+		TeacherID:   req.UserId,
+		Title:       req.Title,
+		Description: req.Description,
+		Visibility:  req.Visibility,
+		StartTime:   timestampToTime(req.StartTime),
+		EndTime:     timestampToTime(req.EndTime),
+	}
+
+	if err := c.validate.Struct(payload); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid request: %v", err)
+	}
+
+	course, err := c.svc.Create(ctx, payload)
+	if err != nil {
+		c.logger.Error("failed to create course", "error", err)
+		return nil, status.Error(codes.Internal, "failed to create course")
+	}
+
+	return &pb.CreateCourseResponse{Course: courseToPb(course)}, nil
+}
+
+func (c *coursesController) GetCourse(ctx context.Context, req *pb.GetCourseRequest) (*pb.GetCourseResponse, error) {
+	if err := c.validate.Var(req.CourseId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid course id")
+	}
+	if err := c.validate.Var(req.UserId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+
+	course, err := c.svc.Get(ctx, req.CourseId, req.UserId)
+	switch {
+	case errors.Is(err, domain.ErrNotFound):
+		return nil, status.Error(codes.NotFound, "course not found")
+	case errors.Is(err, domain.ErrCourseHidden):
+		return nil, status.Error(codes.NotFound, domain.ErrCourseHidden.Error())
+	case errors.Is(err, domain.ErrCourseNotStarted):
+		return nil, status.Error(codes.NotFound, domain.ErrCourseNotStarted.Error())
+	case errors.Is(err, domain.ErrCourseOver):
+		return nil, status.Error(codes.NotFound, domain.ErrCourseOver.Error())
+	case err != nil:
+		c.logger.Error("failed to get course", "error", err)
+		return nil, status.Error(codes.Internal, "failed to get course")
+	}
+
+	return &pb.GetCourseResponse{Course: courseToPb(course)}, nil
+}
+
+func (c *coursesController) UpdateCourse(ctx context.Context, req *pb.UpdateCourseRequest) (*pb.UpdateCourseResponse, error) {
+	payload := dto.UpdateCourseDTO{
+		ID:          req.CourseId,
+		Title:       req.Title,
+		Description: req.Description,
+		Visibility:  req.Visibility,
+		StartTime:   timestampToTime(req.StartTime),
+		EndTime:     timestampToTime(req.EndTime),
+	}
+
+	if err := c.validate.Struct(payload); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid request: %v", err)
+	}
+
+	course, err := c.svc.Update(ctx, payload)
+	if errors.Is(err, domain.ErrNotFound) {
+		return nil, status.Error(codes.NotFound, "course not found")
+	}
+	if err != nil {
+		c.logger.Error("failed to update course", "error", err)
+		return nil, status.Error(codes.Internal, "failed to update course")
+	}
+
+	return &pb.UpdateCourseResponse{Course: courseToPb(course)}, nil
+}
+
+func (c *coursesController) DeleteCourse(ctx context.Context, req *pb.DeleteCourseRequest) (*pb.DeleteCourseResponse, error) {
+	if err := c.validate.Var(req.CourseId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid course id")
+	}
+
+	course, err := c.svc.Delete(ctx, req.CourseId)
+	if errors.Is(err, domain.ErrNotFound) {
+		return nil, status.Error(codes.NotFound, "course not found")
+	}
+	if err != nil {
+		c.logger.Error("failed to delete course", "error", err)
+		return nil, status.Error(codes.Internal, "failed to delete course")
+	}
+
+	return &pb.DeleteCourseResponse{Course: courseToPb(course)}, nil
+}
+
+func (c *coursesController) EnrollUser(ctx context.Context, req *pb.EnrollUserRequest) (*pb.EnrollUserResponse, error) {
+	if err := c.validate.Var(req.CourseId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid course id")
+	}
+	if err := c.validate.Var(req.UserId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+
+	enrollment, err := c.svc.Enroll(ctx, req.CourseId, req.UserId)
+	if err != nil {
+		c.logger.Error("failed to enroll user", "error", err)
+		return nil, status.Error(codes.Internal, "failed to enroll user")
+	}
+
+	return &pb.EnrollUserResponse{Enrollment: enrollmentToPb(enrollment)}, nil
+}
+
+func (c *coursesController) ExpelUser(ctx context.Context, req *pb.ExpelUserRequest) (*pb.ExpelUserResponse, error) {
+	if err := c.validate.Var(req.CourseId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid course id")
+	}
+	if err := c.validate.Var(req.UserId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+
+	enrollment, err := c.svc.Expel(ctx, req.CourseId, req.UserId)
+	if errors.Is(err, domain.ErrNotFound) {
+		return nil, status.Error(codes.NotFound, "enrollment not found")
+	}
+	if err != nil {
+		c.logger.Error("failed to expel user", "error", err)
+		return nil, status.Error(codes.Internal, "failed to expel user")
+	}
+
+	return &pb.ExpelUserResponse{Enrollment: enrollmentToPb(enrollment)}, nil
+}
+
+func (c *coursesController) IsTeacher(ctx context.Context, req *pb.IsTeacherRequest) (*pb.IsTeacherResponse, error) {
+	if err := c.validate.Var(req.CourseId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid course id")
+	}
+	if err := c.validate.Var(req.UserId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+
+	isTeacher, err := c.svc.IsTeacher(ctx, req.CourseId, req.UserId)
+	if err != nil {
+		return nil, status.Error(codes.Internal, "failed to check teacher")
+	}
+
+	return &pb.IsTeacherResponse{IsTeacher: isTeacher}, nil
+}
+
+func (c *coursesController) IsMember(ctx context.Context, req *pb.IsMemberRequest) (*pb.IsMemberResponse, error) {
+	if err := c.validate.Var(req.CourseId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid course id")
+	}
+	if err := c.validate.Var(req.UserId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+
+	isMember, err := c.svc.IsMember(ctx, req.CourseId, req.UserId)
+	if errors.Is(err, domain.ErrCheckTeacher) {
+		return nil, status.Error(codes.Internal, "failed to check teacher")
+	}
+	if err != nil {
+		return nil, status.Error(codes.Internal, "failed to check member")
+	}
+
+	return &pb.IsMemberResponse{IsMember: isMember}, nil
+}
+
+func (c *coursesController) GetCourses(ctx context.Context, req *pb.GetCoursesRequest) (*pb.GetCoursesResponse, error) {
+	if err := c.validate.Var(req.UserId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+
+	courses, err := c.svc.ListForUser(ctx, req.UserId)
+	if err != nil {
+		c.logger.Error("failed to get courses", "error", err)
+		return nil, status.Error(codes.Internal, "failed to get courses")
+	}
+
+	return &pb.GetCoursesResponse{Courses: coursesToPb(courses)}, nil
+}
+
+func (c *coursesController) GetCoursesByStudent(ctx context.Context, req *pb.GetCoursesByStudentRequest) (*pb.GetCoursesResponse, error) {
+	if err := c.validate.Var(req.StudentId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid student id")
+	}
+
+	courses, err := c.svc.ListByStudent(ctx, req.StudentId)
+	if err != nil {
+		c.logger.Error("failed to get courses by student", "error", err)
+		return nil, status.Error(codes.Internal, "failed to get courses by student")
+	}
+
+	return &pb.GetCoursesResponse{Courses: coursesToPb(courses)}, nil
+}
+
+func (c *coursesController) GetCoursesByTeacher(ctx context.Context, req *pb.GetCoursesByTeacherRequest) (*pb.GetCoursesResponse, error) {
+	if err := c.validate.Var(req.TeacherId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid teacher id")
+	}
+
+	courses, err := c.svc.ListByTeacher(ctx, req.TeacherId)
+	if err != nil {
+		c.logger.Error("failed to get courses by teacher", "error", err)
+		return nil, status.Error(codes.Internal, "failed to get courses by teacher")
+	}
+
+	return &pb.GetCoursesResponse{Courses: coursesToPb(courses)}, nil
+}
+
+func (c *coursesController) GetCourseStudents(ctx context.Context, req *pb.GetCourseStudentsRequest) (*pb.GetCourseStudentsResponse, error) {
+	if err := c.validate.Var(req.CourseId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid course id")
+	}
+
+	students, total, err := c.svc.ListStudents(ctx, req.CourseId, req.Index, req.Limit)
+	if err != nil {
+		c.logger.Error("failed to get course students", "error", err)
+		return nil, status.Error(codes.Internal, "failed to get course students")
+	}
+
+	pbStudents := make([]*pb.Student, len(students))
+	for i, s := range students {
+		pbStudents[i] = &pb.Student{
+			UserId:    s.UserID,
+			Email:     s.Email,
+			FirstName: s.FirstName,
+			LastName:  s.LastName,
+		}
+	}
+
+	return &pb.GetCourseStudentsResponse{
+		Students: pbStudents,
+		Total:    total,
+		Index:    req.Index + int32(len(pbStudents)),
+	}, nil
+}
+
+func courseToPb(c domain.Course) *pb.Course {
+	return &pb.Course{
+		CourseId:    c.ID,
+		TeacherId:   c.TeacherID,
+		Title:       c.Title,
+		Description: c.Description,
+		Visibility:  c.Visibility,
+		StartTime:   timeToTimestamp(c.StartTime),
+		EndTime:     timeToTimestamp(c.EndTime),
+		CreatedAt:   timestamppb.New(c.CreatedAt),
+	}
+}
+
+func coursesToPb(courses []domain.Course) []*pb.Course {
+	result := make([]*pb.Course, len(courses))
+	for i, c := range courses {
+		result[i] = courseToPb(c)
+	}
+	return result
+}
+
+func enrollmentToPb(e domain.Enrollment) *pb.Enrollment {
+	return &pb.Enrollment{
+		CourseId:   e.CourseID,
+		StudentId:  e.StudentID,
+		EnrolledAt: timestamppb.New(e.EnrolledAt),
+	}
+}
+
+func timestampToTime(ts *timestamppb.Timestamp) *time.Time {
+	if ts == nil {
+		return nil
+	}
+	t := ts.AsTime()
+	return &t
+}
+
+func timeToTimestamp(t *time.Time) *timestamppb.Timestamp {
+	if t == nil {
+		return nil
+	}
+	return timestamppb.New(*t)
+}

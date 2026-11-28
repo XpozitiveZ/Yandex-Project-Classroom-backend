@@ -1,4 +1,4 @@
-package server
+package controller
 
 import (
 	"Classroom/Gateway/internal/lessons"
@@ -25,6 +25,7 @@ import (
 // @Failure 403 {object} ErrorResponse "Доступ запрещён"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка сервера"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
+// @Failure 404 {object} ErrorResponse "Не найдено"
 // @Router /lessons/create [post]
 func (s *Server) CreateLessonHandler(w http.ResponseWriter, r *http.Request) {
 	body := GetBody[lessons.CreateLessonRequest](r.Context())
@@ -134,6 +135,7 @@ func (s *Server) GetLessonHandler(w http.ResponseWriter, r *http.Request) {
 // @Failure 404 {object} ErrorResponse "Курс не найден"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка сервера"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
+// @Failure 403 {object} ErrorResponse "Недостаточно прав"
 // @Router /lessons/lessons [get]
 func (s *Server) GetLessonsHandler(w http.ResponseWriter, r *http.Request) {
 	body := GetBody[lessons.GetLessonsRequest](r.Context())
@@ -196,6 +198,7 @@ func (s *Server) GetLessonsHandler(w http.ResponseWriter, r *http.Request) {
 // @Failure 404 {object} ErrorResponse "Урок не найден"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка сервера"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
+// @Failure 403 {object} ErrorResponse "Недостаточно прав"
 // @Router /lessons/lesson/update [put]
 func (s *Server) UpdateLessonHandler(w http.ResponseWriter, r *http.Request) {
 	body := GetBody[lessons.UpdateLessonRequest](r.Context())
@@ -285,6 +288,7 @@ func (s *Server) UpdateLessonHandler(w http.ResponseWriter, r *http.Request) {
 // @Failure 404 {object} ErrorResponse "Урок не найден"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка сервера"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
+// @Failure 403 {object} ErrorResponse "Недостаточно прав"
 // @Router /lessons/lesson/delete [delete]
 func (s *Server) DeleteLessonHandler(w http.ResponseWriter, r *http.Request) {
 	body := GetBody[lessons.DeleteLessonRequest](r.Context())

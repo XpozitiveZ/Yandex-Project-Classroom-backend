@@ -1,4 +1,4 @@
-package server
+package controller
 
 import (
 	"Classroom/Gateway/internal/tasks"
@@ -24,6 +24,7 @@ import (
 // @Failure 403 {object} ErrorResponse "Доступ запрещён"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
+// @Failure 404 {object} ErrorResponse "Не найдено"
 // @Router /tasks/create [post]
 func (s *Server) CreateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	body := GetBody[tasks.CreateTaskRequest](r.Context())
@@ -219,6 +220,7 @@ func (s *Server) GetStudentStatuses(w http.ResponseWriter, r *http.Request) {
 // @Failure 404 {object} ErrorResponse "Курс не найден"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка сервера"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
+// @Failure 403 {object} ErrorResponse "Недостаточно прав"
 // @Router /tasks/teacher-tasks [get]
 func (s *Server) GetTasksForTeacherHandler(w http.ResponseWriter, r *http.Request) {
 	body := GetBody[tasks.GetTasksRequest](r.Context())
@@ -283,6 +285,7 @@ func (s *Server) GetTasksForTeacherHandler(w http.ResponseWriter, r *http.Reques
 // @Failure 404 {object} ErrorResponse "Студент не найден"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка сервера"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
+// @Failure 403 {object} ErrorResponse "Недостаточно прав"
 // @Router /tasks/student-tasks [get]
 func (s *Server) GetTasksForStudentHandler(w http.ResponseWriter, r *http.Request) {
 	body := GetBody[tasks.GetTasksForStudentRequest](r.Context())
@@ -349,6 +352,7 @@ func (s *Server) GetTasksForStudentHandler(w http.ResponseWriter, r *http.Reques
 // @Failure 404 {object} ErrorResponse "Задача не найдена"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка сервера"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
+// @Failure 403 {object} ErrorResponse "Недостаточно прав"
 // @Router /tasks/task/update [put]
 func (s *Server) UpdateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	body := GetBody[tasks.UpdateTaskRequest](r.Context())
@@ -435,6 +439,7 @@ func (s *Server) UpdateTaskHandler(w http.ResponseWriter, r *http.Request) {
 // @Failure 404 {object} ErrorResponse "Задача не найдена"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка сервера"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
+// @Failure 403 {object} ErrorResponse "Недостаточно прав"
 // @Router /tasks/task/changestatus [patch]
 func (s *Server) ChangeStatusTaskHandler(w http.ResponseWriter, r *http.Request) {
 	body := GetBody[tasks.ChangeStatusTaskRequest](r.Context())
@@ -521,6 +526,7 @@ func (s *Server) ChangeStatusTaskHandler(w http.ResponseWriter, r *http.Request)
 // @Failure 404 {object} ErrorResponse "Задача не найдена"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка сервера"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
+// @Failure 403 {object} ErrorResponse "Недостаточно прав"
 // @Router /tasks/task/delete [delete]
 func (s *Server) DeleteTaskHandler(w http.ResponseWriter, r *http.Request) {
 	body := GetBody[tasks.DeleteTaskRequest](r.Context())

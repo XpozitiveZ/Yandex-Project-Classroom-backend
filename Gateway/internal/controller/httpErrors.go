@@ -1,20 +1,18 @@
-package server
+package controller
 
 import (
 	"net/http"
 	"strings"
 )
 
-// ErrorResponse стандартизированный формат для возврата ошибок API
-// @description Cтандартизированный формат всех ошибок в API.
+// ErrorResponse стандартизированный формат для возврата ошибок API.
+// @Description Тело любой ошибки API. Поле code совпадает с HTTP-статусом ответа.
 type ErrorResponse struct {
-	// Код ошибки (HTTP статус код)
+	// HTTP статус код
 	Code int `json:"code" example:"400"`
-
-	// Сообщение об ошибке
+	// Человекочитаемое сообщение
 	Message string `json:"message" example:"Bad request"`
 } // @name ErrorResponse
-// @schema(title=ErrorResponse,required=["code","message"],order=["code","message"])
 
 func mergeMsgs(message string, msgs []string) string {
 	if len(msgs) > 0 {
@@ -37,7 +35,7 @@ func Unauthorized(w http.ResponseWriter, msgs ...string) {
 	WriteJSON(
 		w,
 		ErrorResponse{Code: http.StatusUnauthorized, Message: message},
-		http.StatusInternalServerError,
+		http.StatusUnauthorized,
 	)
 }
 
@@ -46,7 +44,7 @@ func Forbidden(w http.ResponseWriter, msgs ...string) {
 	WriteJSON(
 		w,
 		ErrorResponse{Code: http.StatusForbidden, Message: message},
-		http.StatusInternalServerError,
+		http.StatusForbidden,
 	)
 }
 

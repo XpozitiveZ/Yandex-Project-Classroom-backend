@@ -58,12 +58,12 @@ func Put(rc *redis.Client, ctx context.Context, method string, id string, body a
 }
 
 func Delete(rc *redis.Client, ctx context.Context, method string, id string) error {
-    key := encodeKey(method, id)
-    _, err := rc.Del(ctx, key).Result()
-    if err != nil {
-        return fmt.Errorf("failed to delete key %s: %w", key, err)
-    }
-    return nil
+	key := encodeKey(method, id)
+	_, err := rc.Del(ctx, key).Result()
+	if err != nil {
+		return fmt.Errorf("failed to delete key %s: %w", key, err)
+	}
+	return nil
 }
 
 func encodeKey(method, id string) string {

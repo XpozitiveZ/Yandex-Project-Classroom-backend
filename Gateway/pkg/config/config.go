@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"os"
 	"strings"
 	"time"
 
@@ -70,18 +71,9 @@ func MustReadConfig() *Config {
 	v.SetDefault("common.timeout", DefaultTimeout)
 	v.SetDefault("common.max_retries", MaxRetries)
 
-	var AppConfig Config
-
-	viper.SetConfigFile(*configPath)
-
-	err := viper.ReadInConfig()
-	if err != nil {
+	v.SetConfigFile(*configPath)
+	if err := v.ReadInConfig(); err != nil {
 		slog.Debug("Couldn't read config", slog.Any("error", err))
-		return &DefaultConfig
-	}
-	if err := viper.Unmarshal(&AppConfig); err != nil {
-		slog.Debug("Couldn't unmarshal config", slog.Any("error", err))
-		return &DefaultConfig
 	}
 
 	v.AutomaticEnv()
@@ -111,11 +103,12 @@ func MustReadConfig() *Config {
 	}
 
 	for envKey, mapKey := range envToMapstructure {
-		if v.IsSet(envKey) {
-			v.Set(mapKey, v.Get(envKey))
+		if value, ok := os.LookupEnv(envKey); ok {
+			v.Set(mapKey, value)
 		}
 	}
 
+	var AppConfig Config
 	if err := v.Unmarshal(&AppConfig); err != nil {
 		slog.Debug("Couldn't unmarshal config", slog.Any("error", err))
 		return &DefaultConfig

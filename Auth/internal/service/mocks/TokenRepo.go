@@ -5,7 +5,7 @@
 package service
 
 import (
-	"Classroom/Auth/internal/entities"
+	"Classroom/Auth/internal/domain"
 	"context"
 	"time"
 
@@ -96,22 +96,22 @@ func (_c *MockTokenRepo_Create_Call) RunAndReturn(run func(ctx context.Context, 
 }
 
 // GetInfoByToken provides a mock function for the type MockTokenRepo
-func (_mock *MockTokenRepo) GetInfoByToken(ctx context.Context, token string) (entities.RefreshToken, error) {
+func (_mock *MockTokenRepo) GetInfoByToken(ctx context.Context, token string) (domain.RefreshToken, error) {
 	ret := _mock.Called(ctx, token)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetInfoByToken")
 	}
 
-	var r0 entities.RefreshToken
+	var r0 domain.RefreshToken
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (entities.RefreshToken, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (domain.RefreshToken, error)); ok {
 		return returnFunc(ctx, token)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) entities.RefreshToken); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) domain.RefreshToken); ok {
 		r0 = returnFunc(ctx, token)
 	} else {
-		r0 = ret.Get(0).(entities.RefreshToken)
+		r0 = ret.Get(0).(domain.RefreshToken)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
 		r1 = returnFunc(ctx, token)
@@ -140,12 +140,12 @@ func (_c *MockTokenRepo_GetInfoByToken_Call) Run(run func(ctx context.Context, t
 	return _c
 }
 
-func (_c *MockTokenRepo_GetInfoByToken_Call) Return(refreshToken entities.RefreshToken, err error) *MockTokenRepo_GetInfoByToken_Call {
+func (_c *MockTokenRepo_GetInfoByToken_Call) Return(refreshToken domain.RefreshToken, err error) *MockTokenRepo_GetInfoByToken_Call {
 	_c.Call.Return(refreshToken, err)
 	return _c
 }
 
-func (_c *MockTokenRepo_GetInfoByToken_Call) RunAndReturn(run func(ctx context.Context, token string) (entities.RefreshToken, error)) *MockTokenRepo_GetInfoByToken_Call {
+func (_c *MockTokenRepo_GetInfoByToken_Call) RunAndReturn(run func(ctx context.Context, token string) (domain.RefreshToken, error)) *MockTokenRepo_GetInfoByToken_Call {
 	_c.Call.Return(run)
 	return _c
 }

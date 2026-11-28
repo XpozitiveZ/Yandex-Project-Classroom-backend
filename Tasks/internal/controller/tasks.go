@@ -30,7 +30,7 @@ type TaskService interface {
 
 type taskController struct {
 	svc      TaskService
-	logger   *slog.Logger // Для логирования ошибок и дебага запросов
+	logger   *slog.Logger
 	validate *validator.Validate
 	pb.UnimplementedTasksServiceServer
 }

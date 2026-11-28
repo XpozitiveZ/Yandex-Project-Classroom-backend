@@ -7,9 +7,9 @@ import (
 	"os/signal"
 	"syscall"
 
+	srv "Classroom/Gateway/internal/controller"
 	app "Classroom/Gateway/internal/logger"
 	"Classroom/Gateway/internal/redis"
-	srv "Classroom/Gateway/internal/server"
 	cfg "Classroom/Gateway/pkg/config"
 	"Classroom/Gateway/pkg/logger"
 

@@ -5,9 +5,8 @@ import (
 	"errors"
 	"log/slog"
 
+	"Classroom/Auth/internal/domain"
 	"Classroom/Auth/internal/dto"
-	"Classroom/Auth/internal/entities"
-	"Classroom/Auth/internal/service"
 	pb "Classroom/Auth/pkg/api/auth"
 
 	"github.com/go-playground/validator/v10"
@@ -21,12 +20,12 @@ type AuthService interface {
 	Login(ctx context.Context, dto dto.LoginDTO) (dto.TokensDTO, error)
 	Refresh(ctx context.Context, refreshToken string) (string, error)
 	Logout(ctx context.Context, refreshToken string) error
-	GetUserInfo(ctx context.Context, userID string) (entities.User, error)
+	GetUserInfo(ctx context.Context, userID string) (domain.User, error)
 }
 
 type authController struct {
 	svc      AuthService
-	logger   *slog.Logger // Для логирования ошибок и дебага запросов
+	logger   *slog.Logger
 	validate *validator.Validate
 	pb.UnimplementedAuthServiceServer
 }
@@ -48,7 +47,6 @@ func (c *authController) Register(ctx context.Context, req *pb.RegisterRequest) 
 	const op = "controller.Register"
 	logger := c.logger.With(slog.String("op", op))
 
-	// преобразование в dto для передачи между слоями
 	dto := dto.RegisterDTO{
 		Email:     req.Email,
 		Password:  req.Password,
@@ -56,7 +54,6 @@ func (c *authController) Register(ctx context.Context, req *pb.RegisterRequest) 
 		LastName:  req.LastName,
 	}
 
-	// валидация данных
 	if err := c.validate.Struct(dto); err != nil {
 		logger.Debug("invalid request", "err", err)
 		return nil, status.Errorf(codes.InvalidArgument, "invalid request: %v", err)
@@ -64,7 +61,7 @@ func (c *authController) Register(ctx context.Context, req *pb.RegisterRequest) 
 
 	userID, err := c.svc.Register(ctx, dto)
 
-	if errors.Is(err, service.ErrUserAlreadyExists) {
+	if errors.Is(err, domain.ErrUserAlreadyExists) {
 		logger.Debug("user already exists")
 		return nil, status.Errorf(codes.AlreadyExists, "user already exists")
 	}
@@ -80,13 +77,11 @@ func (c *authController) Login(ctx context.Context, req *pb.LoginRequest) (*pb.L
 	const op = "controller.Login"
 	logger := c.logger.With(slog.String("op", op))
 
-	// преобразование в dto для передачи между слоями
 	dto := dto.LoginDTO{
 		Email:    req.Email,
 		Password: req.Password,
 	}
 
-	// валидация данных
 	if err := c.validate.Struct(dto); err != nil {
 		logger.Debug("invalid request", "err", err)
 		return nil, status.Errorf(codes.InvalidArgument, "invalid request: %v", err)
@@ -94,7 +89,7 @@ func (c *authController) Login(ctx context.Context, req *pb.LoginRequest) (*pb.L
 
 	tokens, err := c.svc.Login(ctx, dto)
 
-	if errors.Is(err, service.ErrInvalidCredentials) {
+	if errors.Is(err, domain.ErrInvalidCredentials) {
 		logger.Debug("invalid credentials")
 		return nil, status.Errorf(codes.Unauthenticated, "invalid credentials")
 	}
@@ -112,7 +107,7 @@ func (c *authController) Refresh(ctx context.Context, req *pb.RefreshRequest) (*
 
 	accessToken, err := c.svc.Refresh(ctx, req.RefreshToken)
 
-	if errors.Is(err, service.ErrInvalidToken) {
+	if errors.Is(err, domain.ErrInvalidToken) {
 		logger.Debug("invalid token")
 		return nil, status.Errorf(codes.Unauthenticated, "invalid token")
 	}
@@ -141,7 +136,7 @@ func (c *authController) GetUserInfo(ctx context.Context, req *pb.GetUserInfoReq
 		return nil, status.Error(codes.InvalidArgument, "invalid user id")
 	}
 	user, err := c.svc.GetUserInfo(ctx, req.UserId)
-	if errors.Is(err, service.ErrUserNotFound) {
+	if errors.Is(err, domain.ErrUserNotFound) {
 		return nil, status.Error(codes.NotFound, "user not found")
 	}
 	if err != nil {

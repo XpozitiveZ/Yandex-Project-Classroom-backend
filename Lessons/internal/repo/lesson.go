@@ -13,7 +13,7 @@ import (
 
 type lessonRepo struct {
 	storage *sqlx.DB
-	qb      sq.StatementBuilderType // Query Builder для удобного составления запросов
+	qb      sq.StatementBuilderType
 }
 
 func NewLessonRepo(storage *sqlx.DB) *lessonRepo {
@@ -53,7 +53,7 @@ func (r *lessonRepo) Create(ctx context.Context, dto dto.CreateLessonDTO) (domai
 	if err := r.storage.GetContext(ctx, &lesson, query, args...); err != nil {
 		return domain.Lesson{}, err
 	}
-	return lesson.ToEntity(), nil
+	return lesson.ToDomain(), nil
 }
 
 func (r *lessonRepo) GetByID(ctx context.Context, id string) (domain.Lesson, error) {
@@ -71,7 +71,7 @@ func (r *lessonRepo) GetByID(ctx context.Context, id string) (domain.Lesson, err
 	if err != nil {
 		return domain.Lesson{}, err
 	}
-	return lesson.ToEntity(), nil
+	return lesson.ToDomain(), nil
 }
 
 func (r *lessonRepo) ListByCourseID(ctx context.Context, courseID string) ([]domain.Lesson, error) {
@@ -90,7 +90,7 @@ func (r *lessonRepo) ListByCourseID(ctx context.Context, courseID string) ([]dom
 	}
 	var result []domain.Lesson
 	for _, l := range lessons {
-		result = append(result, l.ToEntity())
+		result = append(result, l.ToDomain())
 	}
 	return result, nil
 }
@@ -118,7 +118,7 @@ func (r *lessonRepo) Update(ctx context.Context, dto dto.UpdateLessonDTO) (domai
 	if err != nil {
 		return domain.Lesson{}, err
 	}
-	return lesson.ToEntity(), nil
+	return lesson.ToDomain(), nil
 }
 
 func (r *lessonRepo) Delete(ctx context.Context, id string) error {

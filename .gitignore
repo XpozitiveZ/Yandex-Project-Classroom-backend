@@ -3,12 +3,15 @@
 .env
 
 # dirs
+Dev/
 Postgres/postgres_data/
 Redis/redis_data/
-bin
+bin/
+*/dev/
 
 .idea
 .vscode/
 *.iml
 *.ipr
 *.iws
+collect*

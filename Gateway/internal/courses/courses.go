@@ -197,7 +197,7 @@ func (s *CoursesServiceClient) IsTeacher(ctx context.Context, rc *redis.Client, 
 	}
 
 	resp = NewIsTeacherResponse(pbresp)
-	rds.Put(rc, ctx, "Courses.IsTeacher", fmt.Sprintf("%s:%s", req.UserID, req.CourseID), resp, 24 * time.Hour)
+	rds.Put(rc, ctx, "Courses.IsTeacher", fmt.Sprintf("%s:%s", req.UserID, req.CourseID), resp, 24*time.Hour)
 
 	logger.Debug(ctx, "Courses.IsTeacher succeed")
 	return resp, nil
@@ -221,7 +221,7 @@ func (s *CoursesServiceClient) IsMember(ctx context.Context, rc *redis.Client, r
 	}
 
 	resp = NewIsMemberResponse(pbresp)
-	rds.Put(rc, ctx, "Courses.IsMember", fmt.Sprintf("%s:%s", req.UserID, req.CourseID), resp, 24 * time.Hour)
+	rds.Put(rc, ctx, "Courses.IsMember", fmt.Sprintf("%s:%s", req.UserID, req.CourseID), resp, 24*time.Hour)
 
 	logger.Debug(ctx, "Courses.IsMember succeed")
 	return resp, nil

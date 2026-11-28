@@ -7,29 +7,29 @@ option go_package = "api/courses";
 package courses;
 
 service CoursesService {
-    rpc CreateCourse(CreateCourseRequest) returns (CreateCourseResponse); // Создание курса
-    rpc GetCourse(GetCourseRequest) returns (GetCourseResponse); // Получение данных курса
-    rpc GetCourses(GetCoursesRequest) returns (GetCoursesResponse); // Получение всех курсов для пользователя
-    rpc GetCoursesByStudent(GetCoursesByStudentRequest) returns (GetCoursesResponse); // Получение курсов для студента
-    rpc GetCoursesByTeacher(GetCoursesByTeacherRequest) returns (GetCoursesResponse); // Получение курсов для учителя
-    rpc UpdateCourse(UpdateCourseRequest) returns (UpdateCourseResponse); // Изменение информации курса
-    rpc DeleteCourse(DeleteCourseRequest) returns (DeleteCourseResponse); // Удаление курса
-    rpc EnrollUser(EnrollUserRequest) returns (EnrollUserResponse); // Зачислить пользователя на курс
-    rpc ExpelUser(ExpelUserRequest) returns (ExpelUserResponse); // Удалить пользователя из курса
-    rpc IsTeacher(IsTeacherRequest) returns (IsTeacherResponse); // Является ли пользователь учителем курса
-    rpc IsMember(IsMemberRequest) returns (IsMemberResponse); // Является ли пользователь студентом курса
-    rpc GetCourseStudents(GetCourseStudentsRequest) returns(GetCourseStudentsResponse); // Получение пользователей курса
+    rpc CreateCourse(CreateCourseRequest) returns (CreateCourseResponse); 
+    rpc GetCourse(GetCourseRequest) returns (GetCourseResponse); 
+    rpc GetCourses(GetCoursesRequest) returns (GetCoursesResponse); 
+    rpc GetCoursesByStudent(GetCoursesByStudentRequest) returns (GetCoursesResponse); 
+    rpc GetCoursesByTeacher(GetCoursesByTeacherRequest) returns (GetCoursesResponse); 
+    rpc UpdateCourse(UpdateCourseRequest) returns (UpdateCourseResponse); 
+    rpc DeleteCourse(DeleteCourseRequest) returns (DeleteCourseResponse); 
+    rpc EnrollUser(EnrollUserRequest) returns (EnrollUserResponse); 
+    rpc ExpelUser(ExpelUserRequest) returns (ExpelUserResponse); 
+    rpc IsTeacher(IsTeacherRequest) returns (IsTeacherResponse); 
+    rpc IsMember(IsMemberRequest) returns (IsMemberResponse); 
+    rpc GetCourseStudents(GetCourseStudentsRequest) returns(GetCourseStudentsResponse); 
 }
 
 message Course {
-    string course_id = 1;                              // ID курса
-    string teacher_id = 2;                             // ID Владельца
-    string title = 3;                                  // Название курса
-    string description = 4;                            // Описание курса
-    bool visibility = 5;                               // Видимость курса пользователю
-    optional google.protobuf.Timestamp start_time = 6; // Дата открытия доступа к курсу
-    optional google.protobuf.Timestamp end_time = 7;   // Дата закрытия доступа к курсу
-    google.protobuf.Timestamp created_at = 8;          // Дата создания курса
+    string course_id = 1;                              
+    string teacher_id = 2;                             
+    string title = 3;                                  
+    string description = 4;                            
+    bool visibility = 5;                               
+    optional google.protobuf.Timestamp start_time = 6; 
+    optional google.protobuf.Timestamp end_time = 7;   
+    google.protobuf.Timestamp created_at = 8;          
 }
 
 message Student {

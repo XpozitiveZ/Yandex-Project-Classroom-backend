@@ -18,7 +18,7 @@ import (
 )
 
 func main() {
-	logger := slog.New(slog.NewTextHandler(os.Stdin, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	conf := config.MustNew()
 
 	postgres := postgres.MustNew(conf.PostgresURL)
@@ -29,7 +29,11 @@ func main() {
 
 	userRepo := repo.NewUserRepo(postgres)
 	tokenRepo := repo.NewTokenRepo(redis)
-	authService := service.NewAuthService(logger, userRepo, tokenRepo, conf.Auth)
+	authService := service.NewAuthService(logger, userRepo, tokenRepo, service.Config{
+		JwtSecret:  conf.Auth.JwtSecret,
+		AccessTTL:  conf.Auth.AccessTTL,
+		RefreshTTL: conf.Auth.RefreshTTL,
+	})
 	authController := controller.NewAuthController(logger, authService)
 
 	app := app.New(logger, conf, authController)
@@ -37,13 +41,11 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	// запускаем сервер в отдельной горутине и ждем завершения контекста
 	go app.Start()
 	<-ctx.Done()
 	app.Stop()
 }
 
-// Загружаем переменные окружения перед стартом, не проверяем ошибку потому что не всегда будет .env файл
 func init() {
 	godotenv.Load()
 }

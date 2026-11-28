@@ -32,7 +32,7 @@ type Producer interface {
 }
 
 type taskService struct {
-	logger   *slog.Logger // Для дебага и информации, ошибки логируются в контроллере
+	logger   *slog.Logger
 	tasks    TaskRepo
 	statuses StatusRepo
 	producer Producer
@@ -72,12 +72,10 @@ func (s *taskService) GetTaskByID(ctx context.Context, id string) (domain.Task, 
 	return s.tasks.GetByID(ctx, id)
 }
 
-// Просто получение всех заданий с курса
 func (s *taskService) ListByCourseID(ctx context.Context, courseID string) ([]domain.Task, error) {
 	return s.tasks.ListByCourseID(ctx, courseID)
 }
 
-// Обновление задания
 func (s *taskService) Update(ctx context.Context, dto dto.UpdateTaskDTO) (domain.Task, error) {
 	task, err := s.tasks.GetByID(ctx, dto.TaskID)
 	if err != nil {
@@ -114,7 +112,6 @@ func (s *taskService) ToggleTaskStatus(ctx context.Context, taskID, userID strin
 		return domain.TaskStatus{}, fmt.Errorf("failed to get task status: %w", err)
 	}
 
-	// Если записи еще нет, создаем и ставим true
 	if errors.Is(err, domain.ErrNotFound) {
 		currentStatus = domain.TaskStatus{
 			UserID:    userID,
@@ -129,7 +126,6 @@ func (s *taskService) ToggleTaskStatus(ctx context.Context, taskID, userID strin
 		return currentStatus, nil
 	}
 
-	// Меняем статус на противоположный
 	currentStatus.Completed = !currentStatus.Completed
 	if err := s.statuses.Update(ctx, currentStatus); err != nil {
 		return domain.TaskStatus{}, fmt.Errorf("failed to update task status: %w", err)
@@ -144,11 +140,11 @@ func (s *taskService) ListTaskStatuses(ctx context.Context, taskID string) ([]do
 	if err != nil {
 		return nil, fmt.Errorf("failed to get task: %w", err)
 	}
-	// Берутся все пользователи с курса, и если записи по статусу нет, то ставится false
+
 	return s.statuses.ListByTaskID(ctx, task.ID)
 }
 
 func (s *taskService) ListByStudentID(ctx context.Context, studentID, courseID string) ([]domain.StudentTask, error) {
-	// Берутся все задания с курса, и если записи по статусу нет, то в статус ставится false
+
 	return s.tasks.ListByStudentID(ctx, studentID, courseID)
 }

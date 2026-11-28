@@ -7,19 +7,19 @@ option go_package = "api/lessons";
 package lessons;
 
 service LessonsService {
-  rpc CreateLesson(CreateLessonRequest) returns (CreateLessonResponse); // Создание урока
-  rpc GetLesson(GetLessonRequest)       returns (GetLessonResponse);    // Получение урока
-  rpc GetLessons(GetLessonsRequest)     returns (GetLessonsResponse);   // Получение уроков
-  rpc UpdateLesson(UpdateLessonRequest) returns (UpdateLessonResponse); // Редактирование урока
-  rpc DeleteLesson(DeleteLessonRequest) returns (DeleteLessonResponse); // Удаление урока
+  rpc CreateLesson(CreateLessonRequest) returns (CreateLessonResponse); 
+  rpc GetLesson(GetLessonRequest)       returns (GetLessonResponse);    
+  rpc GetLessons(GetLessonsRequest)     returns (GetLessonsResponse);   
+  rpc UpdateLesson(UpdateLessonRequest) returns (UpdateLessonResponse); 
+  rpc DeleteLesson(DeleteLessonRequest) returns (DeleteLessonResponse); 
 }
 
 message Lesson {
-  string lesson_id = 1;                     // ID урока
-  string course_id = 2;                     // ID курса
-  string title = 3;                         // Название урока
-  string content = 4;                       // Описание урока
-  google.protobuf.Timestamp created_at = 5; // Время создания урока
+  string lesson_id = 1;                     
+  string course_id = 2;                     
+  string title = 3;                         
+  string content = 4;                       
+  google.protobuf.Timestamp created_at = 5; 
 }
 
 message CreateLessonRequest {
