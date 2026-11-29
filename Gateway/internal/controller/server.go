@@ -31,12 +31,10 @@ type Server struct {
 
 func enableCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Разрешаем запросы с любого origin (можно указать конкретные домены)
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 
-		// Пропускаем OPTIONS запросы (preflight)
 		if r.Method == "OPTIONS" {
 			return
 		}
@@ -86,6 +84,8 @@ func (s *Server) RegisterMux(mux *http.ServeMux) {
 		mux.HandleFunc("POST /api/auth/refresh", JSONHandlerWrapper[auth.RefreshRequest](s.RefreshHandler))
 		mux.HandleFunc("POST /api/auth/logout", s.IsAuthenticated(JSONHandlerWrapper[auth.LogoutRequest](s.LogoutHandler)))
 		mux.HandleFunc("GET /api/auth/user-info", s.IsAuthenticated(QueryHandlerWrapper[auth.GetUserInfoRequest](s.GetUserInfoHandler)))
+		mux.HandleFunc("GET /api/auth/me", s.IsAuthenticated(s.MeHandler))
+		mux.HandleFunc("PATCH /api/auth/me", s.IsAuthenticated(StrictJSONHandlerWrapper[auth.UpdateMeRequest](s.UpdateMeHandler)))
 	}
 
 	// Courses handlers
@@ -99,6 +99,12 @@ func (s *Server) RegisterMux(mux *http.ServeMux) {
 		mux.HandleFunc("DELETE /api/courses/course/delete", s.IsAuthenticated(JSONHandlerWrapper[courses.DeleteCourseRequest](s.DeleteCourseHandler)))
 		mux.HandleFunc("POST /api/courses/course/enroll", s.IsAuthenticated(JSONHandlerWrapper[courses.EnrollUserRequest](s.EnrollUserHandler)))
 		mux.HandleFunc("POST /api/courses/course/expel", s.IsAuthenticated(JSONHandlerWrapper[courses.ExpelUserRequest](s.ExpelUserHandler)))
+		mux.HandleFunc("POST /api/courses/course/leave", s.IsAuthenticated(JSONHandlerWrapper[courses.LeaveCourseRequest](s.LeaveCourseHandler)))
+		mux.HandleFunc("POST /api/courses/course/invite", s.IsAuthenticated(JSONHandlerWrapper[courses.CreateInviteRequest](s.CreateInviteHandler)))
+		mux.HandleFunc("DELETE /api/courses/course/invite", s.IsAuthenticated(JSONHandlerWrapper[courses.RevokeInviteRequest](s.RevokeInviteHandler)))
+		mux.HandleFunc("GET /api/courses/public", s.IsAuthenticated(QueryHandlerWrapper[courses.ListPublicCoursesRequest](s.ListPublicCoursesHandler)))
+		mux.HandleFunc("POST /api/courses/course/join-public", s.IsAuthenticated(JSONHandlerWrapper[courses.JoinPublicCourseRequest](s.JoinPublicCourseHandler)))
+		mux.HandleFunc("POST /api/courses/join", s.IsAuthenticated(JSONHandlerWrapper[courses.JoinByCodeRequest](s.JoinByCodeHandler)))
 		mux.HandleFunc("GET /api/courses/course/students", s.IsAuthenticated(QueryHandlerWrapper[courses.GetCourseStudentsRequest](s.GetCourseStudentsHandler)))
 	}
 

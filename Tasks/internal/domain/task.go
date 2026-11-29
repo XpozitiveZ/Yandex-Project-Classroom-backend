@@ -5,6 +5,7 @@ import "time"
 type Task struct {
 	ID        string
 	CourseID  string
+	LessonID  string
 	Title     string
 	Content   string
 	CreatedAt time.Time
@@ -13,6 +14,7 @@ type Task struct {
 type StudentTask struct {
 	ID        string
 	CourseID  string
+	LessonID  string
 	Title     string
 	Content   string
 	Completed bool

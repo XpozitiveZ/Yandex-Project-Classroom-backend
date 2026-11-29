@@ -23,6 +23,7 @@ message Task {
   string title = 3;                         
   string content = 4;                       
   google.protobuf.Timestamp created_at = 5; 
+  string lesson_id = 6;
 }
 
 message StudentTask {
@@ -32,6 +33,7 @@ message StudentTask {
   string content = 4;                       
   bool completed = 5;                       
   google.protobuf.Timestamp created_at = 6; 
+  string lesson_id = 7;
 }
 
 message TaskStatus {
@@ -44,6 +46,7 @@ message CreateTaskRequest {
   string course_id = 1;
   string title = 2;
   string description = 3;
+  string lesson_id = 4;
 }
 
 message CreateTaskResponse {
@@ -60,6 +63,7 @@ message GetTaskResponse {
 
 message GetTasksRequest {
   string course_id = 1;
+  optional string lesson_id = 2;
 }
 
 message GetTasksResponse {
@@ -79,6 +83,7 @@ message UpdateTaskResponse {
 message ChangeStatusTaskRequest {
   string task_id = 1;
   string student_id = 2;
+  bool completed = 3;
 }
 
 message ChangeStatusTaskResponse {
@@ -96,6 +101,7 @@ message DeleteTaskResponse {
 message GetTasksForStudentRequest {
   string student_id = 1;
   string course_id = 2;
+  optional string lesson_id = 3;
 }
 
 message GetTasksForStudentResponse {

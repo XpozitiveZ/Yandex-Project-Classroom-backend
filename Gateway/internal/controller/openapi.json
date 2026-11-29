@@ -130,6 +130,122 @@
                 }
             }
         },
+        "/auth/me": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Возвращает данные аутентифицированного пользователя из токена",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Информация текущего пользователя",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/AuthUserInfoResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Пользователь не найден",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Обновляет имя и фамилию текущего пользователя. Неизвестные поля (email, role, is_superuser, пароль) отклоняются",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Редактирование профиля",
+                "parameters": [
+                    {
+                        "description": "Поля профиля",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/UpdateMeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/AuthUserInfoResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Пользователь не найден",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/refresh": {
             "post": {
                 "description": "Генерирует новую пару токенов по refresh-токену",
@@ -601,6 +717,298 @@
                 }
             }
         },
+        "/courses/course/invite": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Создаёт код приглашения. Доступно преподавателю курса",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Courses"
+                ],
+                "summary": "Создание приглашения",
+                "parameters": [
+                    {
+                        "description": "Данные",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/CreateInviteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/CreateInviteResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Доступ запрещён",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Удаляет код приглашения. Доступно преподавателю курса",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Courses"
+                ],
+                "summary": "Отзыв приглашения",
+                "parameters": [
+                    {
+                        "description": "Данные",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RevokeInviteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/RevokeInviteResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Доступ запрещён",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Приглашение не найдено",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/courses/course/join-public": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Доступно, если public = true и visibility = true. Иначе 404",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Courses"
+                ],
+                "summary": "Вступление в публичный курс",
+                "parameters": [
+                    {
+                        "description": "Данные",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/JoinPublicCourseRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/JoinPublicCourseResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Курс не найден",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Уже участник курса",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/courses/course/leave": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Текущий пользователь покидает курс. Преподаватель покинуть свой курс не может",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Courses"
+                ],
+                "summary": "Выход с курса",
+                "parameters": [
+                    {
+                        "description": "Данные",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/LeaveCourseRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/LeaveCourseResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Запись не найдена",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Преподаватель не может покинуть курс",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/courses/course/students": {
             "get": {
                 "security": [
@@ -849,6 +1257,158 @@
                         "description": "Created",
                         "schema": {
                             "$ref": "#/definitions/CreateCourseResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/courses/join": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Записывает текущего пользователя на курс по коду приглашения",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Courses"
+                ],
+                "summary": "Вступление по коду",
+                "parameters": [
+                    {
+                        "description": "Код приглашения",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/JoinByCodeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/JoinByCodeResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Код не найден",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Уже участник курса",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "410": {
+                        "description": "Приглашение истекло",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/courses/public": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Курсы с public = true и visibility = true, от новых к старым. is_member показывает, что пользователь уже участник",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Courses"
+                ],
+                "summary": "Каталог публичных курсов",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Номер страницы",
+                        "name": "index",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Размер страницы (1-100)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Поиск по подстроке в названии",
+                        "name": "q",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ListPublicCoursesResponse"
                         }
                     },
                     "400": {
@@ -1373,7 +1933,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Создает новую задачу в курсе",
+                "description": "Создает новую задачу в уроке курса. lesson_id обязателен и должен принадлежать этому курсу (иначе 400)",
                 "consumes": [
                     "application/json"
                 ],
@@ -1538,6 +2098,13 @@
                         "name": "course_id",
                         "in": "query",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
+                        "description": "Фильтр по уроку",
+                        "name": "lesson_id",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1908,6 +2475,13 @@
                         "name": "course_id",
                         "in": "query",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
+                        "description": "Фильтр по уроку",
+                        "name": "lesson_id",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1977,20 +2551,35 @@
             }
         },
         "AuthLoginResponse": {
-            "description": "Возвращает пару access/refresh токенов для аутентификации",
+            "description": "Возвращает пару access/refresh токенов, время истечения и данные пользователя",
             "type": "object",
             "properties": {
-                "refresh_token": {
-                    "description": "Токен для обновления access токена",
-                    "type": "string",
-                    "x-order": "0",
-                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
-                },
                 "access_token": {
                     "description": "Токен для доступа к API",
                     "type": "string",
-                    "x-order": "1",
+                    "x-order": "0",
                     "example": "eyJhbG..."
+                },
+                "refresh_token": {
+                    "description": "Токен для обновления access токена",
+                    "type": "string",
+                    "x-order": "1",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "expires_in": {
+                    "description": "Время жизни access токена в секундах",
+                    "type": "integer",
+                    "x-order": "2",
+                    "example": 3600
+                },
+                "user": {
+                    "description": "Данные текущего пользователя",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/User"
+                        }
+                    ],
+                    "x-order": "3"
                 }
             }
         },
@@ -2109,6 +2698,12 @@
                     "type": "boolean",
                     "x-order": "4",
                     "example": false
+                },
+                "role": {
+                    "description": "Роль: user, moderator, admin, superuser",
+                    "type": "string",
+                    "x-order": "5",
+                    "example": "user"
                 }
             }
         },
@@ -2121,6 +2716,12 @@
                     "type": "string",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "completed": {
+                    "description": "Статус выполнения задания",
+                    "type": "boolean",
+                    "x-order": "1",
+                    "example": true
                 }
             }
         },
@@ -2157,7 +2758,7 @@
                     "example": "Базовый курс по алгоритмам и структурам данных"
                 },
                 "visibility": {
-                    "description": "Видимость курса для студентов",
+                    "description": "Курс виден ученикам. false — курс скрыт (черновик), его видит только учитель",
                     "type": "boolean",
                     "x-order": "4",
                     "example": true
@@ -2173,6 +2774,12 @@
                     "type": "string",
                     "x-order": "6",
                     "example": "2023-12-31T23:59:59Z"
+                },
+                "public": {
+                    "description": "Курс открыт для всех: любой авторизованный пользователь видит его в каталоге и может вступить без приглашения",
+                    "type": "boolean",
+                    "x-order": "7",
+                    "example": false
                 }
             }
         },
@@ -2247,7 +2854,7 @@
                     "example": "Базовый курс по алгоритмам"
                 },
                 "visibility": {
-                    "description": "Видимость курса",
+                    "description": "Курс виден ученикам (по умолчанию true). false — черновик, виден только учителю",
                     "type": "boolean",
                     "x-order": "3",
                     "example": true
@@ -2263,6 +2870,12 @@
                     "type": "string",
                     "x-order": "5",
                     "example": "2023-12-31T23:59:59Z"
+                },
+                "public": {
+                    "description": "Курс открыт для всех (по умолчанию false)",
+                    "type": "boolean",
+                    "x-order": "6",
+                    "example": false
                 }
             }
         },
@@ -2277,6 +2890,40 @@
                         }
                     ],
                     "x-order": "0"
+                }
+            }
+        },
+        "CreateInviteRequest": {
+            "description": "Создаёт код приглашения на курс",
+            "type": "object",
+            "properties": {
+                "course_id": {
+                    "description": "ID курса",
+                    "type": "string",
+                    "x-order": "0",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "expires_at": {
+                    "description": "Срок действия (необязательно)",
+                    "type": "string",
+                    "x-order": "1"
+                },
+                "max_uses": {
+                    "description": "Максимальное число использований (необязательно)",
+                    "type": "integer",
+                    "x-order": "2",
+                    "example": 30
+                }
+            }
+        },
+        "CreateInviteResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "description": "Код приглашения",
+                    "type": "string",
+                    "x-order": "0",
+                    "example": "a1b2c3d4e5f6a1b2c3d4e5f6"
                 }
             }
         },
@@ -2337,6 +2984,12 @@
                     "type": "string",
                     "x-order": "2",
                     "example": "Реализовать алгоритм сортировки"
+                },
+                "lesson_id": {
+                    "description": "ID урока этого курса (обязательно)",
+                    "type": "string",
+                    "x-order": "3",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 }
             }
         },
@@ -2421,10 +3074,16 @@
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
                 "user_id": {
-                    "description": "ID студента",
+                    "description": "ID студента (либо user_id, либо email)",
                     "type": "string",
                     "x-order": "1",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "email": {
+                    "description": "Email студента (альтернатива user_id)",
+                    "type": "string",
+                    "x-order": "2",
+                    "example": "student@example.com"
                 }
             }
         },
@@ -2630,6 +3289,79 @@
                 }
             }
         },
+        "JoinByCodeRequest": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "description": "Код приглашения",
+                    "type": "string",
+                    "x-order": "0",
+                    "example": "a1b2c3d4e5f6a1b2c3d4e5f6"
+                }
+            }
+        },
+        "JoinByCodeResponse": {
+            "type": "object",
+            "properties": {
+                "enrollment": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/CourseEnrollment"
+                        }
+                    ],
+                    "x-order": "0"
+                }
+            }
+        },
+        "JoinPublicCourseRequest": {
+            "type": "object",
+            "properties": {
+                "course_id": {
+                    "description": "ID курса",
+                    "type": "string",
+                    "x-order": "0",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                }
+            }
+        },
+        "JoinPublicCourseResponse": {
+            "type": "object",
+            "properties": {
+                "enrollment": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/CourseEnrollment"
+                        }
+                    ],
+                    "x-order": "0"
+                }
+            }
+        },
+        "LeaveCourseRequest": {
+            "description": "Текущий пользователь покидает курс",
+            "type": "object",
+            "properties": {
+                "course_id": {
+                    "description": "ID курса",
+                    "type": "string",
+                    "x-order": "0",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                }
+            }
+        },
+        "LeaveCourseResponse": {
+            "type": "object",
+            "properties": {
+                "enrollment": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/CourseEnrollment"
+                        }
+                    ],
+                    "x-order": "0"
+                }
+            }
+        },
         "Lesson": {
             "description": "Полная информация о занятии в курсе",
             "type": "object",
@@ -2666,6 +3398,24 @@
                 }
             }
         },
+        "ListPublicCoursesResponse": {
+            "type": "object",
+            "properties": {
+                "courses": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/PublicCourse"
+                    },
+                    "x-order": "0"
+                },
+                "total": {
+                    "description": "Всего подходящих курсов",
+                    "type": "integer",
+                    "x-order": "1",
+                    "example": 42
+                }
+            }
+        },
         "Pong": {
             "description": "Используется для health-check и проверки доступности сервера",
             "type": "object",
@@ -2683,6 +3433,66 @@
                     "example": "Pong!"
                 }
             }
+        },
+        "PublicCourse": {
+            "description": "Краткие данные курса для каталога",
+            "type": "object",
+            "properties": {
+                "course_id": {
+                    "type": "string",
+                    "x-order": "0",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "teacher_id": {
+                    "type": "string",
+                    "x-order": "1",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "title": {
+                    "type": "string",
+                    "x-order": "2",
+                    "example": "Основы программирования"
+                },
+                "description": {
+                    "type": "string",
+                    "x-order": "3",
+                    "example": "Базовый курс по алгоритмам"
+                },
+                "start_time": {
+                    "type": "string",
+                    "x-order": "4"
+                },
+                "end_time": {
+                    "type": "string",
+                    "x-order": "5"
+                },
+                "is_member": {
+                    "description": "Пользователь уже участник курса (учитель или студент)",
+                    "type": "boolean",
+                    "x-order": "6",
+                    "example": false
+                }
+            }
+        },
+        "RevokeInviteRequest": {
+            "type": "object",
+            "properties": {
+                "course_id": {
+                    "description": "ID курса",
+                    "type": "string",
+                    "x-order": "0",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "code": {
+                    "description": "Код приглашения",
+                    "type": "string",
+                    "x-order": "1",
+                    "example": "a1b2c3d4e5f6a1b2c3d4e5f6"
+                }
+            }
+        },
+        "RevokeInviteResponse": {
+            "type": "object"
         },
         "StudentTask": {
             "description": "Расширенная информация о задании с указанием статуса выполнения",
@@ -2723,6 +3533,12 @@
                     "type": "string",
                     "x-order": "5",
                     "example": "2023-01-15T10:00:00Z"
+                },
+                "lesson_id": {
+                    "description": "Идентификатор урока",
+                    "type": "string",
+                    "x-order": "6",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 }
             }
         },
@@ -2759,6 +3575,12 @@
                     "type": "string",
                     "x-order": "4",
                     "example": "2023-01-15T10:00:00Z"
+                },
+                "lesson_id": {
+                    "description": "Идентификатор урока (задание всегда принадлежит уроку)",
+                    "type": "string",
+                    "x-order": "5",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 }
             }
         },
@@ -2803,7 +3625,7 @@
                     "example": "Расширенный курс"
                 },
                 "visibility": {
-                    "description": "Новая видимость (опционально)",
+                    "description": "Новая видимость для учеников (опционально). false — скрыть курс",
                     "type": "boolean",
                     "x-order": "3",
                     "example": false
@@ -2819,6 +3641,12 @@
                     "type": "string",
                     "x-order": "5",
                     "example": "2024-06-30T23:59:59Z"
+                },
+                "public": {
+                    "description": "Открыть или закрыть курс для всех (опционально)",
+                    "type": "boolean",
+                    "x-order": "6",
+                    "example": false
                 }
             }
         },
@@ -2874,6 +3702,24 @@
                 }
             }
         },
+        "UpdateMeRequest": {
+            "description": "Обновляются только переданные поля. email, роль и пароль менять нельзя",
+            "type": "object",
+            "properties": {
+                "first_name": {
+                    "description": "Имя (1-100 символов)",
+                    "type": "string",
+                    "x-order": "0",
+                    "example": "Иван"
+                },
+                "last_name": {
+                    "description": "Фамилия (1-100 символов)",
+                    "type": "string",
+                    "x-order": "1",
+                    "example": "Иванов"
+                }
+            }
+        },
         "UpdateTaskRequest": {
             "description": "Позволяет обновить данные задания",
             "type": "object",
@@ -2901,6 +3747,42 @@
         "UpdateTaskResponse": {
             "description": "Пустой ответ при успешном обновлении",
             "type": "object"
+        },
+        "User": {
+            "description": "Содержит основные данные профиля пользователя",
+            "type": "object",
+            "properties": {
+                "user_id": {
+                    "description": "Уникальный идентификатор пользователя",
+                    "type": "string",
+                    "x-order": "0",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "email": {
+                    "description": "Email пользователя",
+                    "type": "string",
+                    "x-order": "1",
+                    "example": "user@example.com"
+                },
+                "first_name": {
+                    "description": "Имя пользователя",
+                    "type": "string",
+                    "x-order": "2",
+                    "example": "Иван"
+                },
+                "last_name": {
+                    "description": "Фамилия пользователя",
+                    "type": "string",
+                    "x-order": "3",
+                    "example": "Иванов"
+                },
+                "is_superuser": {
+                    "description": "Является ли суперпользователем",
+                    "type": "boolean",
+                    "x-order": "4",
+                    "example": false
+                }
+            }
         }
     },
     "securityDefinitions": {

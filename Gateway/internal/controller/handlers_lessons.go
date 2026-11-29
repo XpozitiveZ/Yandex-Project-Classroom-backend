@@ -6,9 +6,6 @@ import (
 	"Classroom/Gateway/pkg/logger"
 	"log/slog"
 	"net/http"
-
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 // CreateLessonHandler создает новый урок
@@ -34,18 +31,7 @@ func (s *Server) CreateLessonHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler courses.IsTeacher error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w, e.Message())
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -58,16 +44,7 @@ func (s *Server) CreateLessonHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler lessons.CreateLesson error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -94,23 +71,18 @@ func (s *Server) GetLessonHandler(w http.ResponseWriter, r *http.Request) {
 	body := GetBody[lessons.GetLessonRequest](r.Context())
 
 	resp, err := s.Lessons.GetLesson(r.Context(), body)
+	if err != nil {
+		logger.Error(r.Context(), "Handler lessons.GetLesson error", slog.Any("error", err))
 
-	isMember, err := s.IsTeacher(r.Context(), resp.Lesson.CourseID)
+		handleGRPCError(w, err)
+		return
+	}
+
+	isMember, err := s.IsMember(r.Context(), resp.Lesson.CourseID)
 	if err != nil {
 		logger.Error(r.Context(), "Handler courses.IsMember error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w, e.Message())
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -144,18 +116,7 @@ func (s *Server) GetLessonsHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler courses.IsMember error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w, e.Message())
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -168,16 +129,7 @@ func (s *Server) GetLessonsHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler lessons.GetLessons error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -210,18 +162,7 @@ func (s *Server) UpdateLessonHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler lessons.GetLesson error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w)
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -229,18 +170,7 @@ func (s *Server) UpdateLessonHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler courses.IsTeacher error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w, e.Message())
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -253,18 +183,7 @@ func (s *Server) UpdateLessonHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler lessons.UpdateLesson error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w)
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -300,18 +219,7 @@ func (s *Server) DeleteLessonHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler lessons.GetLesson error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w)
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -319,18 +227,7 @@ func (s *Server) DeleteLessonHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler courses.IsTeacher error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w, e.Message())
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -343,18 +240,7 @@ func (s *Server) DeleteLessonHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler lessons.DeleteLesson error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w)
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 

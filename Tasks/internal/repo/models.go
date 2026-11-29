@@ -8,6 +8,7 @@ import (
 type StudentTask struct {
 	ID        string    `db:"task_id"`
 	CourseID  string    `db:"course_id"`
+	LessonID  string    `db:"lesson_id"`
 	Title     string    `db:"title"`
 	Content   string    `db:"content"`
 	Completed bool      `db:"completed"`
@@ -18,6 +19,7 @@ func (t StudentTask) ToDomain() domain.StudentTask {
 	return domain.StudentTask{
 		ID:        t.ID,
 		CourseID:  t.CourseID,
+		LessonID:  t.LessonID,
 		Title:     t.Title,
 		Content:   t.Content,
 		Completed: t.Completed,
@@ -28,6 +30,7 @@ func (t StudentTask) ToDomain() domain.StudentTask {
 type Task struct {
 	ID        string    `db:"task_id"`
 	CourseID  string    `db:"course_id"`
+	LessonID  string    `db:"lesson_id"`
 	Title     string    `db:"title"`
 	Content   string    `db:"content"`
 	CreatedAt time.Time `db:"created_at"`
@@ -37,6 +40,7 @@ func (t Task) ToDomain() domain.Task {
 	return domain.Task{
 		ID:        t.ID,
 		CourseID:  t.CourseID,
+		LessonID:  t.LessonID,
 		Title:     t.Title,
 		Content:   t.Content,
 		CreatedAt: t.CreatedAt,

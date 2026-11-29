@@ -2,12 +2,13 @@
 // github.com/vektra/mockery
 // template: testify
 
-package mocks
+package controller
 
 import (
 	"Classroom/Courses/internal/domain"
 	"Classroom/Courses/internal/dto"
 	"context"
+	"time"
 
 	mock "github.com/stretchr/testify/mock"
 )
@@ -90,6 +91,64 @@ func (_c *MockCoursesService_Create_Call) Return(course domain.Course, err error
 }
 
 func (_c *MockCoursesService_Create_Call) RunAndReturn(run func(ctx context.Context, payload dto.CreateCourseDTO) (domain.Course, error)) *MockCoursesService_Create_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CreateInvite provides a mock function for the type MockCoursesService
+func (_mock *MockCoursesService) CreateInvite(ctx context.Context, courseID string, userID string, expiresAt *time.Time, maxUses *int32) (string, error) {
+	ret := _mock.Called(ctx, courseID, userID, expiresAt, maxUses)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateInvite")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *time.Time, *int32) (string, error)); ok {
+		return returnFunc(ctx, courseID, userID, expiresAt, maxUses)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *time.Time, *int32) string); ok {
+		r0 = returnFunc(ctx, courseID, userID, expiresAt, maxUses)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *time.Time, *int32) error); ok {
+		r1 = returnFunc(ctx, courseID, userID, expiresAt, maxUses)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockCoursesService_CreateInvite_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateInvite'
+type MockCoursesService_CreateInvite_Call struct {
+	*mock.Call
+}
+
+// CreateInvite is a helper method to define mock.On call
+//   - ctx
+//   - courseID
+//   - userID
+//   - expiresAt
+//   - maxUses
+func (_e *MockCoursesService_Expecter) CreateInvite(ctx interface{}, courseID interface{}, userID interface{}, expiresAt interface{}, maxUses interface{}) *MockCoursesService_CreateInvite_Call {
+	return &MockCoursesService_CreateInvite_Call{Call: _e.mock.On("CreateInvite", ctx, courseID, userID, expiresAt, maxUses)}
+}
+
+func (_c *MockCoursesService_CreateInvite_Call) Run(run func(ctx context.Context, courseID string, userID string, expiresAt *time.Time, maxUses *int32)) *MockCoursesService_CreateInvite_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(string), args[3].(*time.Time), args[4].(*int32))
+	})
+	return _c
+}
+
+func (_c *MockCoursesService_CreateInvite_Call) Return(s string, err error) *MockCoursesService_CreateInvite_Call {
+	_c.Call.Return(s, err)
+	return _c
+}
+
+func (_c *MockCoursesService_CreateInvite_Call) RunAndReturn(run func(ctx context.Context, courseID string, userID string, expiresAt *time.Time, maxUses *int32) (string, error)) *MockCoursesService_CreateInvite_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -317,6 +376,62 @@ func (_c *MockCoursesService_Get_Call) RunAndReturn(run func(ctx context.Context
 	return _c
 }
 
+// HaveSharedCourse provides a mock function for the type MockCoursesService
+func (_mock *MockCoursesService) HaveSharedCourse(ctx context.Context, userA string, userB string) (bool, error) {
+	ret := _mock.Called(ctx, userA, userB)
+
+	if len(ret) == 0 {
+		panic("no return value specified for HaveSharedCourse")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (bool, error)); ok {
+		return returnFunc(ctx, userA, userB)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) bool); ok {
+		r0 = returnFunc(ctx, userA, userB)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = returnFunc(ctx, userA, userB)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockCoursesService_HaveSharedCourse_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'HaveSharedCourse'
+type MockCoursesService_HaveSharedCourse_Call struct {
+	*mock.Call
+}
+
+// HaveSharedCourse is a helper method to define mock.On call
+//   - ctx
+//   - userA
+//   - userB
+func (_e *MockCoursesService_Expecter) HaveSharedCourse(ctx interface{}, userA interface{}, userB interface{}) *MockCoursesService_HaveSharedCourse_Call {
+	return &MockCoursesService_HaveSharedCourse_Call{Call: _e.mock.On("HaveSharedCourse", ctx, userA, userB)}
+}
+
+func (_c *MockCoursesService_HaveSharedCourse_Call) Run(run func(ctx context.Context, userA string, userB string)) *MockCoursesService_HaveSharedCourse_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(string))
+	})
+	return _c
+}
+
+func (_c *MockCoursesService_HaveSharedCourse_Call) Return(b bool, err error) *MockCoursesService_HaveSharedCourse_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *MockCoursesService_HaveSharedCourse_Call) RunAndReturn(run func(ctx context.Context, userA string, userB string) (bool, error)) *MockCoursesService_HaveSharedCourse_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // IsMember provides a mock function for the type MockCoursesService
 func (_mock *MockCoursesService) IsMember(ctx context.Context, courseID string, userID string) (bool, error) {
 	ret := _mock.Called(ctx, courseID, userID)
@@ -425,6 +540,174 @@ func (_c *MockCoursesService_IsTeacher_Call) Return(b bool, err error) *MockCour
 }
 
 func (_c *MockCoursesService_IsTeacher_Call) RunAndReturn(run func(ctx context.Context, courseID string, userID string) (bool, error)) *MockCoursesService_IsTeacher_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// JoinByCode provides a mock function for the type MockCoursesService
+func (_mock *MockCoursesService) JoinByCode(ctx context.Context, code string, userID string) (domain.Enrollment, error) {
+	ret := _mock.Called(ctx, code, userID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for JoinByCode")
+	}
+
+	var r0 domain.Enrollment
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (domain.Enrollment, error)); ok {
+		return returnFunc(ctx, code, userID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) domain.Enrollment); ok {
+		r0 = returnFunc(ctx, code, userID)
+	} else {
+		r0 = ret.Get(0).(domain.Enrollment)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = returnFunc(ctx, code, userID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockCoursesService_JoinByCode_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'JoinByCode'
+type MockCoursesService_JoinByCode_Call struct {
+	*mock.Call
+}
+
+// JoinByCode is a helper method to define mock.On call
+//   - ctx
+//   - code
+//   - userID
+func (_e *MockCoursesService_Expecter) JoinByCode(ctx interface{}, code interface{}, userID interface{}) *MockCoursesService_JoinByCode_Call {
+	return &MockCoursesService_JoinByCode_Call{Call: _e.mock.On("JoinByCode", ctx, code, userID)}
+}
+
+func (_c *MockCoursesService_JoinByCode_Call) Run(run func(ctx context.Context, code string, userID string)) *MockCoursesService_JoinByCode_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(string))
+	})
+	return _c
+}
+
+func (_c *MockCoursesService_JoinByCode_Call) Return(enrollment domain.Enrollment, err error) *MockCoursesService_JoinByCode_Call {
+	_c.Call.Return(enrollment, err)
+	return _c
+}
+
+func (_c *MockCoursesService_JoinByCode_Call) RunAndReturn(run func(ctx context.Context, code string, userID string) (domain.Enrollment, error)) *MockCoursesService_JoinByCode_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// JoinPublic provides a mock function for the type MockCoursesService
+func (_mock *MockCoursesService) JoinPublic(ctx context.Context, courseID string, userID string) (domain.Enrollment, error) {
+	ret := _mock.Called(ctx, courseID, userID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for JoinPublic")
+	}
+
+	var r0 domain.Enrollment
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (domain.Enrollment, error)); ok {
+		return returnFunc(ctx, courseID, userID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) domain.Enrollment); ok {
+		r0 = returnFunc(ctx, courseID, userID)
+	} else {
+		r0 = ret.Get(0).(domain.Enrollment)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = returnFunc(ctx, courseID, userID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockCoursesService_JoinPublic_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'JoinPublic'
+type MockCoursesService_JoinPublic_Call struct {
+	*mock.Call
+}
+
+// JoinPublic is a helper method to define mock.On call
+//   - ctx
+//   - courseID
+//   - userID
+func (_e *MockCoursesService_Expecter) JoinPublic(ctx interface{}, courseID interface{}, userID interface{}) *MockCoursesService_JoinPublic_Call {
+	return &MockCoursesService_JoinPublic_Call{Call: _e.mock.On("JoinPublic", ctx, courseID, userID)}
+}
+
+func (_c *MockCoursesService_JoinPublic_Call) Run(run func(ctx context.Context, courseID string, userID string)) *MockCoursesService_JoinPublic_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(string))
+	})
+	return _c
+}
+
+func (_c *MockCoursesService_JoinPublic_Call) Return(enrollment domain.Enrollment, err error) *MockCoursesService_JoinPublic_Call {
+	_c.Call.Return(enrollment, err)
+	return _c
+}
+
+func (_c *MockCoursesService_JoinPublic_Call) RunAndReturn(run func(ctx context.Context, courseID string, userID string) (domain.Enrollment, error)) *MockCoursesService_JoinPublic_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Leave provides a mock function for the type MockCoursesService
+func (_mock *MockCoursesService) Leave(ctx context.Context, courseID string, userID string) (domain.Enrollment, error) {
+	ret := _mock.Called(ctx, courseID, userID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Leave")
+	}
+
+	var r0 domain.Enrollment
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (domain.Enrollment, error)); ok {
+		return returnFunc(ctx, courseID, userID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) domain.Enrollment); ok {
+		r0 = returnFunc(ctx, courseID, userID)
+	} else {
+		r0 = ret.Get(0).(domain.Enrollment)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = returnFunc(ctx, courseID, userID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockCoursesService_Leave_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Leave'
+type MockCoursesService_Leave_Call struct {
+	*mock.Call
+}
+
+// Leave is a helper method to define mock.On call
+//   - ctx
+//   - courseID
+//   - userID
+func (_e *MockCoursesService_Expecter) Leave(ctx interface{}, courseID interface{}, userID interface{}) *MockCoursesService_Leave_Call {
+	return &MockCoursesService_Leave_Call{Call: _e.mock.On("Leave", ctx, courseID, userID)}
+}
+
+func (_c *MockCoursesService_Leave_Call) Run(run func(ctx context.Context, courseID string, userID string)) *MockCoursesService_Leave_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(string))
+	})
+	return _c
+}
+
+func (_c *MockCoursesService_Leave_Call) Return(enrollment domain.Enrollment, err error) *MockCoursesService_Leave_Call {
+	_c.Call.Return(enrollment, err)
+	return _c
+}
+
+func (_c *MockCoursesService_Leave_Call) RunAndReturn(run func(ctx context.Context, courseID string, userID string) (domain.Enrollment, error)) *MockCoursesService_Leave_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -600,6 +883,72 @@ func (_c *MockCoursesService_ListForUser_Call) RunAndReturn(run func(ctx context
 	return _c
 }
 
+// ListPublic provides a mock function for the type MockCoursesService
+func (_mock *MockCoursesService) ListPublic(ctx context.Context, userID string, q *string, index int32, limit int32) ([]domain.PublicCourse, int32, error) {
+	ret := _mock.Called(ctx, userID, q, index, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListPublic")
+	}
+
+	var r0 []domain.PublicCourse
+	var r1 int32
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *string, int32, int32) ([]domain.PublicCourse, int32, error)); ok {
+		return returnFunc(ctx, userID, q, index, limit)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *string, int32, int32) []domain.PublicCourse); ok {
+		r0 = returnFunc(ctx, userID, q, index, limit)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]domain.PublicCourse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, *string, int32, int32) int32); ok {
+		r1 = returnFunc(ctx, userID, q, index, limit)
+	} else {
+		r1 = ret.Get(1).(int32)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, string, *string, int32, int32) error); ok {
+		r2 = returnFunc(ctx, userID, q, index, limit)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// MockCoursesService_ListPublic_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListPublic'
+type MockCoursesService_ListPublic_Call struct {
+	*mock.Call
+}
+
+// ListPublic is a helper method to define mock.On call
+//   - ctx
+//   - userID
+//   - q
+//   - index
+//   - limit
+func (_e *MockCoursesService_Expecter) ListPublic(ctx interface{}, userID interface{}, q interface{}, index interface{}, limit interface{}) *MockCoursesService_ListPublic_Call {
+	return &MockCoursesService_ListPublic_Call{Call: _e.mock.On("ListPublic", ctx, userID, q, index, limit)}
+}
+
+func (_c *MockCoursesService_ListPublic_Call) Run(run func(ctx context.Context, userID string, q *string, index int32, limit int32)) *MockCoursesService_ListPublic_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(*string), args[3].(int32), args[4].(int32))
+	})
+	return _c
+}
+
+func (_c *MockCoursesService_ListPublic_Call) Return(publicCourses []domain.PublicCourse, n int32, err error) *MockCoursesService_ListPublic_Call {
+	_c.Call.Return(publicCourses, n, err)
+	return _c
+}
+
+func (_c *MockCoursesService_ListPublic_Call) RunAndReturn(run func(ctx context.Context, userID string, q *string, index int32, limit int32) ([]domain.PublicCourse, int32, error)) *MockCoursesService_ListPublic_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ListStudents provides a mock function for the type MockCoursesService
 func (_mock *MockCoursesService) ListStudents(ctx context.Context, courseID string, index int32, limit int32) ([]domain.Student, int32, error) {
 	ret := _mock.Called(ctx, courseID, index, limit)
@@ -661,6 +1010,53 @@ func (_c *MockCoursesService_ListStudents_Call) Return(students []domain.Student
 }
 
 func (_c *MockCoursesService_ListStudents_Call) RunAndReturn(run func(ctx context.Context, courseID string, index int32, limit int32) ([]domain.Student, int32, error)) *MockCoursesService_ListStudents_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RevokeInvite provides a mock function for the type MockCoursesService
+func (_mock *MockCoursesService) RevokeInvite(ctx context.Context, courseID string, code string) error {
+	ret := _mock.Called(ctx, courseID, code)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RevokeInvite")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) error); ok {
+		r0 = returnFunc(ctx, courseID, code)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockCoursesService_RevokeInvite_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RevokeInvite'
+type MockCoursesService_RevokeInvite_Call struct {
+	*mock.Call
+}
+
+// RevokeInvite is a helper method to define mock.On call
+//   - ctx
+//   - courseID
+//   - code
+func (_e *MockCoursesService_Expecter) RevokeInvite(ctx interface{}, courseID interface{}, code interface{}) *MockCoursesService_RevokeInvite_Call {
+	return &MockCoursesService_RevokeInvite_Call{Call: _e.mock.On("RevokeInvite", ctx, courseID, code)}
+}
+
+func (_c *MockCoursesService_RevokeInvite_Call) Run(run func(ctx context.Context, courseID string, code string)) *MockCoursesService_RevokeInvite_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(string))
+	})
+	return _c
+}
+
+func (_c *MockCoursesService_RevokeInvite_Call) Return(err error) *MockCoursesService_RevokeInvite_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockCoursesService_RevokeInvite_Call) RunAndReturn(run func(ctx context.Context, courseID string, code string) error) *MockCoursesService_RevokeInvite_Call {
 	_c.Call.Return(run)
 	return _c
 }

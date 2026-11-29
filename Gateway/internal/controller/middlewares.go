@@ -23,7 +23,26 @@ func JSONHandlerWrapper[T any](handler http.HandlerFunc) http.HandlerFunc {
 		if err != nil {
 			logger.Debug(ctx, "Failed to decode request body", slog.Any("error", err))
 
-			InternalError(w, "failed to decode request body")
+			BadRequest(w, "failed to decode request body")
+			return
+		}
+
+		handler.ServeHTTP(w, r.WithContext(WithBody(ctx, body)))
+	}
+}
+
+// StrictJSONHandlerWrapper как JSONHandlerWrapper, но отклоняет неизвестные поля тела (400).
+func StrictJSONHandlerWrapper[T any](handler http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx := app.NewLogger(r.Context(), true)
+
+		var body T
+		dec := json.NewDecoder(r.Body)
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&body); err != nil {
+			logger.Debug(ctx, "Failed to decode request body", slog.Any("error", err))
+
+			BadRequest(w, "failed to decode request body")
 			return
 		}
 
@@ -40,7 +59,7 @@ func QueryHandlerWrapper[T any](handler http.HandlerFunc) http.HandlerFunc {
 		if err != nil {
 			logger.Debug(ctx, "Failed to decode request body", slog.Any("error", err))
 
-			InternalError(w, "failed to decode request body")
+			BadRequest(w, "failed to decode request body")
 			return
 		}
 
@@ -51,6 +70,7 @@ func QueryHandlerWrapper[T any](handler http.HandlerFunc) http.HandlerFunc {
 type AuthClaims struct {
 	UserID      string `json:"user_id"`
 	IsSuperUser bool   `json:"is_superuser"`
+	Role        string `json:"role"`
 	jwt.RegisteredClaims
 }
 
@@ -126,31 +146,17 @@ func (s *Server) IsMember(ctx context.Context, courseID string) (bool, error) {
 	claims, ok := GetClaims(ctx)
 
 	logger.Debug(ctx, "claims", slog.Any("status", ok))
-	req1 := courses.IsMemberRequest{
+	req := courses.IsMemberRequest{
 		UserID:   claims.UserID,
 		CourseID: courseID,
 	}
 
-	resp1, err := s.Courses.IsMember(ctx, s.Redis, req1)
+	resp, err := s.Courses.IsMember(ctx, s.Redis, req)
 	if err != nil {
 		return false, err
 	}
 
-	if resp1.IsMember {
-		return resp1.IsMember, nil
-	}
-
-	req2 := courses.IsTeacherRequest{
-		UserID:   claims.UserID,
-		CourseID: courseID,
-	}
-
-	resp2, err := s.Courses.IsTeacher(ctx, s.Redis, req2)
-	if err != nil {
-		return false, err
-	}
-
-	return resp2.IsTeacher, nil
+	return resp.IsMember, nil
 }
 
 func (s *Server) IsSuperUser(next http.HandlerFunc) http.HandlerFunc {

@@ -55,19 +55,47 @@ func NewLoginRequest(req LoginRequest) *pb.LoginRequest {
 	}
 }
 
+// User - информация о пользователе
+// @Description Содержит основные данные профиля пользователя
+type User struct {
+	// Уникальный идентификатор пользователя
+	UserID string `json:"user_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	// Email пользователя
+	Email string `json:"email" example:"user@example.com" extensions:"x-order=1"`
+	// Имя пользователя
+	FirstName string `json:"first_name" example:"Иван" extensions:"x-order=2"`
+	// Фамилия пользователя
+	LastName string `json:"last_name" example:"Иванов" extensions:"x-order=3"`
+	// Является ли суперпользователем
+	IsSuperUser bool `json:"is_superuser" example:"false" extensions:"x-order=4"`
+} // @name User
+
 // LoginResponse - ответ с токенами доступа
-// @Description Возвращает пару access/refresh токенов для аутентификации
+// @Description Возвращает пару access/refresh токенов, время истечения и данные пользователя
 type LoginResponse struct {
-	// Токен для обновления access токена
-	RefreshToken string `json:"refresh_token" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// Токен для доступа к API
-	AccessToken string `json:"access_token" example:"eyJhbG..." extensions:"x-order=1"`
+	AccessToken string `json:"access_token" example:"eyJhbG..." extensions:"x-order=0"`
+	// Токен для обновления access токена
+	RefreshToken string `json:"refresh_token" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=1"`
+	// Время жизни access токена в секундах
+	ExpiresIn int32 `json:"expires_in" example:"3600" extensions:"x-order=2"`
+	// Данные текущего пользователя
+	User User `json:"user" extensions:"x-order=3"`
 } // @name AuthLoginResponse
 
 func NewLoginResponse(resp *pb.LoginResponse) LoginResponse {
+	u := resp.GetUser()
 	return LoginResponse{
-		RefreshToken: resp.GetRefreshToken(),
 		AccessToken:  resp.GetAccessToken(),
+		RefreshToken: resp.GetRefreshToken(),
+		ExpiresIn:    resp.GetExpiresIn(),
+		User: User{
+			UserID:      u.GetUserId(),
+			Email:       u.GetEmail(),
+			FirstName:   u.GetFirstName(),
+			LastName:    u.GetLastName(),
+			IsSuperUser: u.GetIsSuperuser(),
+		},
 	}
 }
 
@@ -142,6 +170,8 @@ type GetUserInfoResponse struct {
 	LastName string `json:"last_name" example:"Иванов" extensions:"x-order=3"`
 	// Признак администратора
 	IsSuperUser bool `json:"is_superuser" example:"false" extensions:"x-order=4"`
+	// Роль: user, moderator, admin, superuser
+	Role string `json:"role" example:"user" extensions:"x-order=5"`
 } // @name AuthUserInfoResponse
 
 func NewGetUserInfoResponse(resp *pb.GetUserInfoResponse) GetUserInfoResponse {
@@ -151,5 +181,15 @@ func NewGetUserInfoResponse(resp *pb.GetUserInfoResponse) GetUserInfoResponse {
 		FirstName:   resp.GetFirstName(),
 		LastName:    resp.GetLastName(),
 		IsSuperUser: resp.GetIsSuperuser(),
+		Role:        resp.GetRole(),
 	}
 }
+
+// UpdateMeRequest - запрос редактирования своего профиля
+// @Description Обновляются только переданные поля. email, роль и пароль менять нельзя
+type UpdateMeRequest struct {
+	// Имя (1-100 символов)
+	FirstName *string `json:"first_name,omitempty" example:"Иван" extensions:"x-order=0"`
+	// Фамилия (1-100 символов)
+	LastName *string `json:"last_name,omitempty" example:"Иванов" extensions:"x-order=1"`
+} // @name UpdateMeRequest

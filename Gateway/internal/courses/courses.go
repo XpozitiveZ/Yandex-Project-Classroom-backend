@@ -240,3 +240,88 @@ func (s *CoursesServiceClient) GetCourseStudents(ctx context.Context, req GetCou
 	logger.Debug(ctx, "Courses.GetCourseStudents succeed")
 	return NewGetCourseStudentsResponse(resp), nil
 }
+
+func (s *CoursesServiceClient) LeaveCourse(ctx context.Context, req LeaveCourseRequest) (LeaveCourseResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, s.DefaultTimeout)
+	defer cancel()
+
+	resp, err := s.Client.LeaveCourse(ctx, &pb.LeaveCourseRequest{CourseId: req.CourseID, UserId: req.UserID})
+	if err != nil {
+		return LeaveCourseResponse{}, err
+	}
+	return LeaveCourseResponse{Enrollment: enrollmentFromPb(resp.GetEnrollment())}, nil
+}
+
+func (s *CoursesServiceClient) CreateInvite(ctx context.Context, req CreateInviteRequest) (CreateInviteResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, s.DefaultTimeout)
+	defer cancel()
+
+	resp, err := s.Client.CreateInvite(ctx, NewCreateInviteRequest(req))
+	if err != nil {
+		return CreateInviteResponse{}, err
+	}
+	return CreateInviteResponse{Code: resp.GetCode()}, nil
+}
+
+func (s *CoursesServiceClient) RevokeInvite(ctx context.Context, req RevokeInviteRequest) (RevokeInviteResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, s.DefaultTimeout)
+	defer cancel()
+
+	if _, err := s.Client.RevokeInvite(ctx, &pb.RevokeInviteRequest{CourseId: req.CourseID, Code: req.Code}); err != nil {
+		return RevokeInviteResponse{}, err
+	}
+	return RevokeInviteResponse{}, nil
+}
+
+func (s *CoursesServiceClient) JoinByCode(ctx context.Context, req JoinByCodeRequest) (JoinByCodeResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, s.DefaultTimeout)
+	defer cancel()
+
+	resp, err := s.Client.JoinByCode(ctx, &pb.JoinByCodeRequest{Code: req.Code, UserId: req.UserID})
+	if err != nil {
+		return JoinByCodeResponse{}, err
+	}
+	return JoinByCodeResponse{Enrollment: enrollmentFromPb(resp.GetEnrollment())}, nil
+}
+
+func (s *CoursesServiceClient) HaveSharedCourse(ctx context.Context, userID, otherUserID string) (bool, error) {
+	ctx, cancel := context.WithTimeout(ctx, s.DefaultTimeout)
+	defer cancel()
+
+	resp, err := s.Client.HaveSharedCourse(ctx, &pb.HaveSharedCourseRequest{UserId: userID, OtherUserId: otherUserID})
+	if err != nil {
+		return false, err
+	}
+	return resp.GetShared(), nil
+}
+
+func (s *CoursesServiceClient) ListPublicCourses(ctx context.Context, req ListPublicCoursesRequest) (ListPublicCoursesResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, s.DefaultTimeout)
+	defer cancel()
+
+	pbReq := &pb.ListPublicCoursesRequest{UserId: req.UserID, Index: req.Index, Limit: req.Limit}
+	if req.Q != "" {
+		pbReq.Q = &req.Q
+	}
+	resp, err := s.Client.ListPublicCourses(ctx, pbReq)
+	if err != nil {
+		return ListPublicCoursesResponse{}, err
+	}
+
+	items := make([]PublicCourse, 0, len(resp.GetCourses()))
+	for _, c := range resp.GetCourses() {
+		items = append(items, newPublicCourse(c.GetCourse(), c.GetIsMember()))
+	}
+	return ListPublicCoursesResponse{Courses: items, Total: resp.GetTotal()}, nil
+}
+
+func (s *CoursesServiceClient) JoinPublicCourse(ctx context.Context, req JoinPublicCourseRequest) (JoinPublicCourseResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, s.DefaultTimeout)
+	defer cancel()
+
+	resp, err := s.Client.JoinPublicCourse(ctx, &pb.JoinPublicCourseRequest{CourseId: req.CourseID, UserId: req.UserID})
+	if err != nil {
+		return JoinPublicCourseResponse{}, err
+	}
+	return JoinPublicCourseResponse{Enrollment: enrollmentFromPb(resp.GetEnrollment())}, nil
+}

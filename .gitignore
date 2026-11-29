@@ -4,10 +4,11 @@
 
 # dirs
 Dev/
+*/dev/
 Postgres/postgres_data/
 Redis/redis_data/
+Nginx/dist/
 bin/
-*/dev/
 
 .idea
 .vscode/

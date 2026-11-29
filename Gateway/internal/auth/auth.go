@@ -131,3 +131,33 @@ func (s *AuthServiceClient) GetUserInfo(ctx context.Context, rc *redis.Client, r
 	logger.Debug(ctx, "Auth.GetUserInfo succeed")
 	return resp, nil
 }
+
+func (s *AuthServiceClient) GetUserByEmail(ctx context.Context, email string) (GetUserInfoResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+
+	pbresp, err := s.Client.GetUserByEmail(ctx, &pb.GetUserByEmailRequest{Email: email})
+	if err != nil {
+		return GetUserInfoResponse{}, err
+	}
+	return NewGetUserInfoResponse(pbresp), nil
+}
+
+func (s *AuthServiceClient) UpdateUser(ctx context.Context, rc *redis.Client, userID string, req UpdateMeRequest) (GetUserInfoResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+
+	pbresp, err := s.Client.UpdateUser(ctx, &pb.UpdateUserRequest{
+		UserId:    userID,
+		FirstName: req.FirstName,
+		LastName:  req.LastName,
+	})
+	if err != nil {
+		return GetUserInfoResponse{}, err
+	}
+
+	if err := rds.Delete(rc, ctx, "Auth.GetUserInfo", userID); err != nil {
+		logger.Debug(ctx, "Auth.GetUserInfo cache was not dropped", slog.Any("error", err))
+	}
+	return NewGetUserInfoResponse(pbresp), nil
+}

@@ -5,14 +5,11 @@ import (
 	"Classroom/Gateway/pkg/logger"
 	"log/slog"
 	"net/http"
-
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 // CreateTaskHandler создает новую задачу
 // @Summary Создание задачи
-// @Description Создает новую задачу в курсе
+// @Description Создает новую задачу в уроке курса. lesson_id обязателен и должен принадлежать этому курсу (иначе 400)
 // @Tags Tasks
 // @Accept json
 // @Produce json
@@ -33,18 +30,7 @@ func (s *Server) CreateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler courses.IsTeacher error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w, e.Message())
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -57,16 +43,7 @@ func (s *Server) CreateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler tasks.CreateTask error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -92,23 +69,18 @@ func (s *Server) GetTaskHandler(w http.ResponseWriter, r *http.Request) {
 	body := GetBody[tasks.GetTaskRequest](r.Context())
 
 	resp, err := s.Tasks.GetTask(r.Context(), body)
+	if err != nil {
+		logger.Error(r.Context(), "Handler tasks.GetTask error", slog.Any("error", err))
+
+		handleGRPCError(w, err)
+		return
+	}
 
 	isMember, err := s.IsMember(r.Context(), resp.Task.CourseID)
 	if err != nil {
 		logger.Error(r.Context(), "Handler courses.IsMember error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w, e.Message())
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -145,18 +117,7 @@ func (s *Server) GetStudentStatuses(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler tasks.GetTask error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w)
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -164,18 +125,7 @@ func (s *Server) GetStudentStatuses(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler courses.IsTeacher error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w, e.Message())
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -188,18 +138,7 @@ func (s *Server) GetStudentStatuses(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler tasks.GetStudentStatuses error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w)
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -214,6 +153,7 @@ func (s *Server) GetStudentStatuses(w http.ResponseWriter, r *http.Request) {
 // @Produce json
 // @Security BearerAuth
 // @Param course_id query string true "Идентификатор курса" example(44e7f029-82cc-46f5-83e8-34b7d056ce32)
+// @Param lesson_id query string false "Фильтр по уроку" example(44e7f029-82cc-46f5-83e8-34b7d056ce32)
 // @Success 200 {object} tasks.GetTasksResponse
 // @Failure 400 {object} ErrorResponse "Некорректные данные"
 // @Failure 401 {object} ErrorResponse "Требуется авторизация"
@@ -225,22 +165,11 @@ func (s *Server) GetStudentStatuses(w http.ResponseWriter, r *http.Request) {
 func (s *Server) GetTasksForTeacherHandler(w http.ResponseWriter, r *http.Request) {
 	body := GetBody[tasks.GetTasksRequest](r.Context())
 
-	isTeacher, err := s.IsMember(r.Context(), body.CourseID)
+	isTeacher, err := s.IsTeacher(r.Context(), body.CourseID)
 	if err != nil {
 		logger.Error(r.Context(), "Handler courses.IsTeacher error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w, e.Message())
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -253,18 +182,7 @@ func (s *Server) GetTasksForTeacherHandler(w http.ResponseWriter, r *http.Reques
 	if err != nil {
 		logger.Error(r.Context(), "Handler tasks.GetTasks error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w)
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -279,6 +197,7 @@ func (s *Server) GetTasksForTeacherHandler(w http.ResponseWriter, r *http.Reques
 // @Produce json
 // @Security BearerAuth
 // @Param course_id query string true "Идентификатор курса" example(44e7f029-82cc-46f5-83e8-34b7d056ce32)
+// @Param lesson_id query string false "Фильтр по уроку" example(44e7f029-82cc-46f5-83e8-34b7d056ce32)
 // @Success 200 {object} tasks.GetTasksForStudentResponse
 // @Failure 400 {object} ErrorResponse "Некорректные данные"
 // @Failure 401 {object} ErrorResponse "Требуется авторизация"
@@ -296,18 +215,7 @@ func (s *Server) GetTasksForStudentHandler(w http.ResponseWriter, r *http.Reques
 	if err != nil {
 		logger.Error(r.Context(), "Handler courses.IsStudent error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w, e.Message())
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -320,18 +228,7 @@ func (s *Server) GetTasksForStudentHandler(w http.ResponseWriter, r *http.Reques
 	if err != nil {
 		logger.Error(r.Context(), "Handler tasks.GetTasksForStudent error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w)
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -364,18 +261,7 @@ func (s *Server) UpdateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler tasks.GetTask error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w)
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -383,18 +269,7 @@ func (s *Server) UpdateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler courses.IsTeacher error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w, e.Message())
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -407,18 +282,7 @@ func (s *Server) UpdateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler tasks.UpdateTask error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w)
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -451,18 +315,7 @@ func (s *Server) ChangeStatusTaskHandler(w http.ResponseWriter, r *http.Request)
 	if err != nil {
 		logger.Error(r.Context(), "Handler tasks.GetTask error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w)
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -470,18 +323,7 @@ func (s *Server) ChangeStatusTaskHandler(w http.ResponseWriter, r *http.Request)
 	if err != nil {
 		logger.Error(r.Context(), "Handler courses.IsStudent error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w, e.Message())
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -490,22 +332,18 @@ func (s *Server) ChangeStatusTaskHandler(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	claims, ok := GetClaims(r.Context())
+	if !ok {
+		Unauthorized(w)
+		return
+	}
+	body.StudentID = claims.UserID
+
 	resp, err := s.Tasks.ChangeStatusTask(r.Context(), body)
 	if err != nil {
 		logger.Error(r.Context(), "Handler tasks.ChangeStatusTask error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w)
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -538,18 +376,7 @@ func (s *Server) DeleteTaskHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler tasks.GetTask error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w)
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -557,18 +384,7 @@ func (s *Server) DeleteTaskHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler courses.IsTeacher error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w, e.Message())
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -581,18 +397,7 @@ func (s *Server) DeleteTaskHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error(r.Context(), "Handler tasks.DeleteTask error", slog.Any("error", err))
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.NotFound:
-				NotFound(w)
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 

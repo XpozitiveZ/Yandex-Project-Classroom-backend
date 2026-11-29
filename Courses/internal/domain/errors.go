@@ -5,9 +5,9 @@ import "errors"
 var (
 	ErrNotFound = errors.New("not found")
 
-	ErrCourseHidden     = errors.New("course is hidden")
-	ErrCourseNotStarted = errors.New("course is not started yet")
-	ErrCourseOver       = errors.New("course is over")
+	ErrInviteExpired      = errors.New("invite is expired or exhausted")
+	ErrAlreadyMember      = errors.New("user is already a member of the course")
+	ErrTeacherCannotLeave = errors.New("teacher cannot leave own course")
 )
 
 var (

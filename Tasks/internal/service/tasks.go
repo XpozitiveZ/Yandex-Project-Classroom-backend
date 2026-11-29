@@ -13,8 +13,9 @@ import (
 type TaskRepo interface {
 	Create(ctx context.Context, payload dto.CreateTaskDTO) (domain.Task, error)
 	GetByID(ctx context.Context, id string) (domain.Task, error)
-	ListByCourseID(ctx context.Context, courseID string) ([]domain.Task, error)
-	ListByStudentID(ctx context.Context, studentID, courseID string) ([]domain.StudentTask, error)
+	ListByCourseID(ctx context.Context, courseID string, lessonID *string) ([]domain.Task, error)
+	ListByStudentID(ctx context.Context, studentID, courseID string, lessonID *string) ([]domain.StudentTask, error)
+	LessonCourseID(ctx context.Context, lessonID string) (string, error)
 	Update(ctx context.Context, task domain.Task) error
 	Delete(ctx context.Context, id string) error
 	CourseExists(ctx context.Context, courseID string) (bool, error)
@@ -51,6 +52,17 @@ func (s *taskService) Create(ctx context.Context, payload dto.CreateTaskDTO) (st
 		return "", domain.ErrNotFound
 	}
 
+	lessonCourseID, err := s.tasks.LessonCourseID(ctx, payload.LessonID)
+	if err != nil {
+		if errors.Is(err, domain.ErrLessonNotFound) {
+			return "", err
+		}
+		return "", fmt.Errorf("failed to check lesson: %w", err)
+	}
+	if lessonCourseID != payload.CourseID {
+		return "", domain.ErrLessonCourseMismatch
+	}
+
 	task, err := s.tasks.Create(ctx, payload)
 	if err != nil {
 		return "", fmt.Errorf("failed to create task: %w", err)
@@ -72,8 +84,8 @@ func (s *taskService) GetTaskByID(ctx context.Context, id string) (domain.Task, 
 	return s.tasks.GetByID(ctx, id)
 }
 
-func (s *taskService) ListByCourseID(ctx context.Context, courseID string) ([]domain.Task, error) {
-	return s.tasks.ListByCourseID(ctx, courseID)
+func (s *taskService) ListByCourseID(ctx context.Context, courseID string, lessonID *string) ([]domain.Task, error) {
+	return s.tasks.ListByCourseID(ctx, courseID, lessonID)
 }
 
 func (s *taskService) Update(ctx context.Context, dto dto.UpdateTaskDTO) (domain.Task, error) {
@@ -101,7 +113,7 @@ func (s *taskService) Delete(ctx context.Context, id string) error {
 	return s.tasks.Delete(ctx, id)
 }
 
-func (s *taskService) ToggleTaskStatus(ctx context.Context, taskID, userID string) (domain.TaskStatus, error) {
+func (s *taskService) SetTaskStatus(ctx context.Context, taskID, userID string, completed bool) (domain.TaskStatus, error) {
 	task, err := s.tasks.GetByID(ctx, taskID)
 	if err != nil {
 		return domain.TaskStatus{}, fmt.Errorf("failed to get task: %w", err)
@@ -116,7 +128,7 @@ func (s *taskService) ToggleTaskStatus(ctx context.Context, taskID, userID strin
 		currentStatus = domain.TaskStatus{
 			UserID:    userID,
 			TaskID:    task.ID,
-			Completed: true,
+			Completed: completed,
 		}
 		if err := s.statuses.Create(ctx, currentStatus); err != nil {
 			return domain.TaskStatus{}, fmt.Errorf("failed to create task status: %w", err)
@@ -126,7 +138,10 @@ func (s *taskService) ToggleTaskStatus(ctx context.Context, taskID, userID strin
 		return currentStatus, nil
 	}
 
-	currentStatus.Completed = !currentStatus.Completed
+	if currentStatus.Completed == completed {
+		return currentStatus, nil
+	}
+	currentStatus.Completed = completed
 	if err := s.statuses.Update(ctx, currentStatus); err != nil {
 		return domain.TaskStatus{}, fmt.Errorf("failed to update task status: %w", err)
 	}
@@ -144,7 +159,7 @@ func (s *taskService) ListTaskStatuses(ctx context.Context, taskID string) ([]do
 	return s.statuses.ListByTaskID(ctx, task.ID)
 }
 
-func (s *taskService) ListByStudentID(ctx context.Context, studentID, courseID string) ([]domain.StudentTask, error) {
+func (s *taskService) ListByStudentID(ctx context.Context, studentID, courseID string, lessonID *string) ([]domain.StudentTask, error) {
 
-	return s.tasks.ListByStudentID(ctx, studentID, courseID)
+	return s.tasks.ListByStudentID(ctx, studentID, courseID, lessonID)
 }

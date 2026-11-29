@@ -12,7 +12,7 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} || exit 1"]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} || exit 1" ]
       interval: 1s
       timeout: 5s
       retries: 3
@@ -28,7 +28,7 @@ services:
     env_file:
       - .env
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: [ "CMD", "redis-cli", "ping" ]
       interval: 1s
       timeout: 5s
       retries: 3
@@ -37,7 +37,7 @@ services:
       - ./Redis/redis.conf:/usr/local/etc/redis/redis.conf
     networks:
       - app-network
-    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+    command: [ "redis-server", "--save", "60", "1", "--loglevel", "warning" ]
 
   migrations:
     container_name: migrations
@@ -46,7 +46,7 @@ services:
       - ./Common/Migrations:/migrations
     env_file:
       - .env
-    command: ['-path=/migrations', '-database=${POSTGRES_URL}', 'up']
+    command: [ '-path=/migrations', '-database=${POSTGRES_URL}', 'up' ]
     depends_on:
       postgres:
         condition: service_healthy
@@ -65,7 +65,7 @@ services:
       - .env
     environment:
       - PORT=${AUTH_PORT}
-    command: ["--config", "/app/config/config.yaml"]
+    command: [ "--config", "/app/config/config.yaml" ]
     depends_on:
       postgres:
         condition: service_healthy
@@ -86,7 +86,7 @@ services:
       - .env
     environment:
       - PORT=${COURSES_PORT}
-    command: ["--config", "/app/config/config.yaml"]
+    command: [ "--config", "/app/config/config.yaml" ]
     depends_on:
       postgres:
         condition: service_healthy
@@ -107,7 +107,7 @@ services:
       - .env
     environment:
       - PORT=${LESSONS_PORT}
-    command: ["--config", "/app/config/config.yaml"]
+    command: [ "--config", "/app/config/config.yaml" ]
     depends_on:
       postgres:
         condition: service_healthy
@@ -128,7 +128,7 @@ services:
       - .env
     environment:
       - PORT=${TASKS_PORT}
-    command: ["--config", "/app/config/config.yaml"]
+    command: [ "--config", "/app/config/config.yaml" ]
     depends_on:
       postgres:
         condition: service_healthy
@@ -147,7 +147,7 @@ services:
       - ./Notifications/config/config.yaml:/app/config/config.yaml
     env_file:
       - .env
-    command: ["--config", "/app/config/config.yaml"]
+    command: [ "--config", "/app/config/config.yaml" ]
     depends_on:
       postgres:
         condition: service_healthy
@@ -169,7 +169,7 @@ services:
       - ./Gateway/.env
     environment:
       - PORT=${GATEWAY_PORT}
-    command: ['--config', '/app/configs/config.yaml']
+    command: [ '--config', '/app/configs/config.yaml' ]
     depends_on:
       redis:
         condition: service_healthy
@@ -181,7 +181,8 @@ services:
     restart: unless-stopped
     image: nginx:1.27-alpine
     volumes:
-      - ./Nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./Nginx/dist:/var/www/classroom
+      - ./Nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./Docs/OpenAPI.json:/var/www/classroom/swagger.json
     ports:
       - 80:80
@@ -203,13 +204,7 @@ services:
     networks:
       - app-network
     healthcheck:
-      test:
-        [
-          "CMD",
-          "bash",
-          "-c",
-          "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092",
-        ]
+      test: [ "CMD", "bash", "-c", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092" ]
       interval: 1s
       timeout: 5s
       retries: 5

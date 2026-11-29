@@ -13,6 +13,8 @@ type Task struct {
 	TaskID string `json:"task_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// Идентификатор курса
 	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=1"`
+	// Идентификатор урока (задание всегда принадлежит уроку)
+	LessonID string `json:"lesson_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=5"`
 	// Название задания
 	Title string `json:"title" example:"Домашнее задание 1" extensions:"x-order=2"`
 	// Описание задания
@@ -28,6 +30,8 @@ type StudentTask struct {
 	TaskID string `json:"task_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// Идентификатор курса
 	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=1"`
+	// Идентификатор урока
+	LessonID string `json:"lesson_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=6"`
 	// Название задания
 	Title string `json:"title" example:"Домашнее задание 1" extensions:"x-order=2"`
 	// Описание задания
@@ -54,6 +58,8 @@ type TaskStatus struct {
 type CreateTaskRequest struct {
 	// ID курса
 	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	// ID урока этого курса (обязательно)
+	LessonID string `json:"lesson_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=3"`
 	// Название задания
 	Title string `json:"title" example:"Лабораторная работа 1" extensions:"x-order=1"`
 	// Описание задания
@@ -63,6 +69,7 @@ type CreateTaskRequest struct {
 func NewCreateTaskRequest(req CreateTaskRequest) *pb.CreateTaskRequest {
 	return &pb.CreateTaskRequest{
 		CourseId:    req.CourseID,
+		LessonId:    req.LessonID,
 		Title:       req.Title,
 		Description: req.Description,
 	}
@@ -105,9 +112,11 @@ func NewGetTaskResponse(resp *pb.GetTaskResponse) GetTaskResponse {
 	return GetTaskResponse{
 		Task: Task{
 			TaskID:      resp.GetTask().GetTaskId(),
-			CourseID:    resp.Task.GetCourseId(),
-			Title:       resp.Task.GetTitle(),
-			Description: resp.Task.GetContent(),
+			CourseID:    resp.GetTask().GetCourseId(),
+			LessonID:    resp.GetTask().GetLessonId(),
+			Title:       resp.GetTask().GetTitle(),
+			Description: resp.GetTask().GetContent(),
+			CreatedAt:   resp.GetTask().GetCreatedAt().AsTime(),
 		},
 	}
 }
@@ -153,12 +162,16 @@ func NewGetStudentStatusesResponse(resp *pb.GetStudentStatusesResponse) GetStude
 type GetTasksRequest struct {
 	// ID курса
 	CourseID string `schema:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	// Фильтр по уроку (опционально)
+	LessonID string `schema:"lesson_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=1"`
 } // @name GetTasksRequest
 
 func NewGetTasksRequest(req GetTasksRequest) *pb.GetTasksRequest {
-	return &pb.GetTasksRequest{
-		CourseId: req.CourseID,
+	r := &pb.GetTasksRequest{CourseId: req.CourseID}
+	if req.LessonID != "" {
+		r.LessonId = &req.LessonID
 	}
+	return r
 }
 
 // GetTasksResponse - список заданий
@@ -171,11 +184,12 @@ type GetTasksResponse struct {
 func NewGetTasksResponse(resp *pb.GetTasksResponse) GetTasksResponse {
 	return GetTasksResponse{
 		Tasks: func() []Task {
-			var tasks []Task
+			tasks := make([]Task, 0, len(resp.GetTasks()))
 			for _, task := range resp.GetTasks() {
 				tasks = append(tasks, Task{
 					TaskID:      task.GetTaskId(),
 					CourseID:    task.GetCourseId(),
+					LessonID:    task.GetLessonId(),
 					Title:       task.GetTitle(),
 					Description: task.GetContent(),
 					CreatedAt:   task.GetCreatedAt().AsTime(),
@@ -193,13 +207,19 @@ type GetTasksForStudentRequest struct {
 	CourseID string `schema:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// ID студента
 	StudentID string `json:"student_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=1"`
+	// Фильтр по уроку (опционально)
+	LessonID string `schema:"lesson_id" json:"-" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=2"`
 } // @name GetTasksForStudentRequest
 
 func NewGetTasksForStudentRequest(req GetTasksForStudentRequest) *pb.GetTasksForStudentRequest {
-	return &pb.GetTasksForStudentRequest{
+	r := &pb.GetTasksForStudentRequest{
 		CourseId:  req.CourseID,
 		StudentId: req.StudentID,
 	}
+	if req.LessonID != "" {
+		r.LessonId = &req.LessonID
+	}
+	return r
 }
 
 // GetTasksForStudentResponse - ответ с заданиями для студента
@@ -212,11 +232,12 @@ type GetTasksForStudentResponse struct {
 func NewGetTasksForStudentResponse(resp *pb.GetTasksForStudentResponse) GetTasksForStudentResponse {
 	return GetTasksForStudentResponse{
 		Tasks: func() []StudentTask {
-			tasks := make([]StudentTask, len(resp.GetTasks()))
+			tasks := make([]StudentTask, 0, len(resp.GetTasks()))
 			for _, task := range resp.GetTasks() {
 				tasks = append(tasks, StudentTask{
 					TaskID:      task.GetTaskId(),
 					CourseID:    task.GetCourseId(),
+					LessonID:    task.GetLessonId(),
 					Title:       task.GetTitle(),
 					Description: task.GetContent(),
 					Completed:   task.GetCompleted(),
@@ -259,13 +280,18 @@ func NewUpdateTaskResponse(resp *pb.UpdateTaskResponse) UpdateTaskResponse {
 // ChangeStatusTaskRequest - запрос изменения статуса
 // @Description Позволяет изменить статус выполнения задания
 type ChangeStatusTaskRequest struct {
+	StudentID string `json:"-" swaggerignore:"true"`
 	// ID задания
 	TaskID string `json:"task_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	// Статус выполнения задания
+	Completed bool `json:"completed" example:"true" extensions:"x-order=1"`
 } // @name ChangeStatusTaskRequest
 
 func NewChangeStatusTaskRequest(req ChangeStatusTaskRequest) *pb.ChangeStatusTaskRequest {
 	return &pb.ChangeStatusTaskRequest{
-		TaskId: req.TaskID,
+		TaskId:    req.TaskID,
+		StudentId: req.StudentID,
+		Completed: req.Completed,
 	}
 }
 

@@ -9,6 +9,7 @@ import (
 type JwtClaims struct {
 	UserID      string `json:"user_id"`
 	IsSuperUser bool   `json:"is_superuser"`
+	Role        string `json:"role"`
 	jwt.RegisteredClaims
 }
 
@@ -26,10 +27,11 @@ func VerifyJWT(tokenString string, secret []byte) (*JwtClaims, error) {
 	return claims, nil
 }
 
-func SignJWT(userID string, isSuperUser bool, secretKey []byte, ttl time.Duration) (string, error) {
+func SignJWT(userID, role string, secretKey []byte, ttl time.Duration) (string, error) {
 	claims := JwtClaims{
 		UserID:      userID,
-		IsSuperUser: isSuperUser,
+		IsSuperUser: role == "superuser",
+		Role:        role,
 		RegisteredClaims: jwt.RegisteredClaims{
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(ttl)),

@@ -10,6 +10,7 @@ type User struct {
 	Email        string `db:"email"`
 	PasswordHash []byte `db:"password_hash"`
 	IsSuperUser  bool   `db:"is_superuser"`
+	Role         string `db:"role"`
 	FirstName    string `db:"first_name"`
 	LastName     string `db:"last_name"`
 }
@@ -19,7 +20,8 @@ func (u User) ToDomain() domain.User {
 		ID:           u.ID,
 		Email:        u.Email,
 		PasswordHash: u.PasswordHash,
-		IsSuperUser:  u.IsSuperUser,
+		IsSuperUser:  u.Role == domain.RoleSuperUser,
+		Role:         u.Role,
 		FirstName:    u.FirstName,
 		LastName:     u.LastName,
 	}

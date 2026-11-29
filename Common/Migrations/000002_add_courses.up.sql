@@ -3,7 +3,8 @@ CREATE TABLE IF NOT EXISTS courses (
  teacher_id UUID NOT NULL REFERENCES users(user_id),
  title TEXT NOT NULL,
  description TEXT NOT NULL,
- visibility BOOLEAN NOT NULL DEFAULT FALSE,
+ visibility BOOLEAN NOT NULL DEFAULT TRUE,
+ public BOOLEAN NOT NULL DEFAULT FALSE,
  start_time TIMESTAMP,
  end_time TIMESTAMP,
  created_at TIMESTAMP NOT NULL DEFAULT NOW()
@@ -15,3 +16,5 @@ CREATE TABLE IF NOT EXISTS enrollments (
  enrolled_at TIMESTAMP NOT NULL DEFAULT NOW(),
  PRIMARY KEY (course_id, student_id)
 );
+
+CREATE INDEX IF NOT EXISTS courses_public_idx ON courses(created_at DESC) WHERE public AND visibility;

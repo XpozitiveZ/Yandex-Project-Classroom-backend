@@ -8,6 +8,7 @@ import (
 	pb "Classroom/Auth/pkg/api/auth"
 	"context"
 	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -108,7 +109,16 @@ func TestAuthController_Login(t *testing.T) {
 				svc.EXPECT().Login(mock.Anything, dto.LoginDTO{
 					Email:    req.Email,
 					Password: req.Password,
-				}).Return(dto.TokensDTO{AccessToken: "token", RefreshToken: "token2"}, nil)
+				}).Return(dto.TokensDTO{
+					AccessToken:  "token",
+					RefreshToken: "token2",
+					ExpiresIn:    3600,
+					UserID:       "user-id",
+					Email:        "email@email.com",
+					FirstName:    "John",
+					LastName:     "Doe",
+					IsSuperUser:  false,
+				}, nil)
 			},
 			req: &pb.LoginRequest{
 				Email:    "email@email.com",
@@ -117,6 +127,14 @@ func TestAuthController_Login(t *testing.T) {
 			want: &pb.LoginResponse{
 				AccessToken:  "token",
 				RefreshToken: "token2",
+				ExpiresIn:    3600,
+				User: &pb.User{
+					UserId:      "user-id",
+					Email:       "email@email.com",
+					FirstName:   "John",
+					LastName:    "Doe",
+					IsSuperuser: false,
+				},
 			},
 		},
 		{
@@ -246,4 +264,44 @@ func TestAuthController_Logout(t *testing.T) {
 			assert.Equal(t, tc.want, got)
 		})
 	}
+}
+
+func TestAuthController_UpdateUser(t *testing.T) {
+	id := "d277084b-e1f6-4670-825b-53951d20b5d3"
+	str := func(s string) *string { return &s }
+
+	t.Run("success trims and returns user", func(t *testing.T) {
+		svc := mocks.NewMockAuthService(t)
+		svc.EXPECT().UpdateUser(mock.Anything, dto.UpdateUserDTO{ID: id, FirstName: str("Иван")}).
+			Return(domain.User{ID: id, FirstName: "Иван", LastName: "Иванов", Role: "user"}, nil)
+
+		got, err := controller.NewAuthController(slog.Default(), svc).
+			UpdateUser(context.Background(), &pb.UpdateUserRequest{UserId: id, FirstName: str("  Иван ")})
+		require.NoError(t, err)
+		assert.Equal(t, "Иван", got.FirstName)
+		assert.Equal(t, "user", got.Role)
+	})
+
+	invalid := map[string]*pb.UpdateUserRequest{
+		"empty first name": {UserId: id, FirstName: str("   ")},
+		"too long name":    {UserId: id, LastName: str(strings.Repeat("a", 101))},
+		"nothing to set":   {UserId: id},
+		"bad id":           {UserId: "x", FirstName: str("a")},
+	}
+	for name, req := range invalid {
+		t.Run(name, func(t *testing.T) {
+			_, err := controller.NewAuthController(slog.Default(), mocks.NewMockAuthService(t)).
+				UpdateUser(context.Background(), req)
+			assert.Equal(t, codes.InvalidArgument, status.Code(err))
+		})
+	}
+
+	t.Run("unknown user is not found", func(t *testing.T) {
+		svc := mocks.NewMockAuthService(t)
+		svc.EXPECT().UpdateUser(mock.Anything, mock.Anything).Return(domain.User{}, domain.ErrUserNotFound)
+
+		_, err := controller.NewAuthController(slog.Default(), svc).
+			UpdateUser(context.Background(), &pb.UpdateUserRequest{UserId: id, FirstName: str("a")})
+		assert.Equal(t, codes.NotFound, status.Code(err))
+	})
 }

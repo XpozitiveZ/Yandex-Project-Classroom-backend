@@ -203,3 +203,58 @@ func (_c *MockUserRepo_GetByID_Call) RunAndReturn(run func(ctx context.Context, 
 	_c.Call.Return(run)
 	return _c
 }
+
+// Update provides a mock function for the type MockUserRepo
+func (_mock *MockUserRepo) Update(ctx context.Context, dto1 dto.UpdateUserDTO) (domain.User, error) {
+	ret := _mock.Called(ctx, dto1)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Update")
+	}
+
+	var r0 domain.User
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, dto.UpdateUserDTO) (domain.User, error)); ok {
+		return returnFunc(ctx, dto1)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, dto.UpdateUserDTO) domain.User); ok {
+		r0 = returnFunc(ctx, dto1)
+	} else {
+		r0 = ret.Get(0).(domain.User)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, dto.UpdateUserDTO) error); ok {
+		r1 = returnFunc(ctx, dto1)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockUserRepo_Update_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Update'
+type MockUserRepo_Update_Call struct {
+	*mock.Call
+}
+
+// Update is a helper method to define mock.On call
+//   - ctx
+//   - dto1
+func (_e *MockUserRepo_Expecter) Update(ctx interface{}, dto1 interface{}) *MockUserRepo_Update_Call {
+	return &MockUserRepo_Update_Call{Call: _e.mock.On("Update", ctx, dto1)}
+}
+
+func (_c *MockUserRepo_Update_Call) Run(run func(ctx context.Context, dto1 dto.UpdateUserDTO)) *MockUserRepo_Update_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(dto.UpdateUserDTO))
+	})
+	return _c
+}
+
+func (_c *MockUserRepo_Update_Call) Return(user domain.User, err error) *MockUserRepo_Update_Call {
+	_c.Call.Return(user, err)
+	return _c
+}
+
+func (_c *MockUserRepo_Update_Call) RunAndReturn(run func(ctx context.Context, dto1 dto.UpdateUserDTO) (domain.User, error)) *MockUserRepo_Update_Call {
+	_c.Call.Return(run)
+	return _c
+}

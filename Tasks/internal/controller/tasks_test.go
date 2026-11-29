@@ -35,10 +35,12 @@ func TestTaskController_CreateTask(t *testing.T) {
 					Title:    req.Title,
 					Content:  req.Description,
 					CourseID: req.CourseId,
+					LessonID: req.LessonId,
 				}).Return("task-id", nil)
 			},
 			req: &pb.CreateTaskRequest{
 				CourseId:    uuid.NewString(),
+				LessonId:    uuid.NewString(),
 				Title:       "title",
 				Description: "description",
 			},
@@ -51,10 +53,35 @@ func TestTaskController_CreateTask(t *testing.T) {
 			mockBehavior: func(svc *mocks.MockTaskService, req *pb.CreateTaskRequest) {},
 			req: &pb.CreateTaskRequest{
 				CourseId:    "not uuid",
+				LessonId:    uuid.NewString(),
 				Title:       "title",
 				Description: "description",
 			},
 			wantErr: status.Error(codes.InvalidArgument, "invalid request: Key: 'CreateTaskDTO.CourseID' Error:Field validation for 'CourseID' failed on the 'uuid' tag"),
+		},
+		{
+			name:         "lesson id is required",
+			mockBehavior: func(svc *mocks.MockTaskService, req *pb.CreateTaskRequest) {},
+			req:          &pb.CreateTaskRequest{CourseId: uuid.NewString(), Title: "t", Description: "d"},
+			wantErr:      status.Error(codes.InvalidArgument, "invalid request: Key: 'CreateTaskDTO.LessonID' Error:Field validation for 'LessonID' failed on the 'required' tag"),
+		},
+		{
+			name: "lesson from another course",
+			mockBehavior: func(svc *mocks.MockTaskService, req *pb.CreateTaskRequest) {
+				svc.EXPECT().Create(context.Background(), dto.CreateTaskDTO{Title: req.Title, Content: req.Description, CourseID: req.CourseId, LessonID: req.LessonId}).
+					Return("", domain.ErrLessonCourseMismatch)
+			},
+			req:     &pb.CreateTaskRequest{CourseId: uuid.NewString(), LessonId: uuid.NewString(), Title: "t", Description: "d"},
+			wantErr: status.Error(codes.InvalidArgument, "lesson does not belong to the course"),
+		},
+		{
+			name: "lesson not found",
+			mockBehavior: func(svc *mocks.MockTaskService, req *pb.CreateTaskRequest) {
+				svc.EXPECT().Create(context.Background(), dto.CreateTaskDTO{Title: req.Title, Content: req.Description, CourseID: req.CourseId, LessonID: req.LessonId}).
+					Return("", domain.ErrLessonNotFound)
+			},
+			req:     &pb.CreateTaskRequest{CourseId: uuid.NewString(), LessonId: uuid.NewString(), Title: "t", Description: "d"},
+			wantErr: status.Error(codes.NotFound, "lesson not found"),
 		},
 	}
 
@@ -209,7 +236,7 @@ func TestTaskController_ChangeStatusTask(t *testing.T) {
 		{
 			name: "success",
 			mockBehavior: func(svc *mocks.MockTaskService, req *pb.ChangeStatusTaskRequest) {
-				svc.EXPECT().ToggleTaskStatus(context.Background(), req.TaskId, req.StudentId).Return(domain.TaskStatus{
+				svc.EXPECT().SetTaskStatus(context.Background(), req.TaskId, req.StudentId, req.Completed).Return(domain.TaskStatus{
 					Completed: true,
 					TaskID:    req.TaskId,
 					UserID:    req.StudentId,
@@ -218,6 +245,7 @@ func TestTaskController_ChangeStatusTask(t *testing.T) {
 			req: &pb.ChangeStatusTaskRequest{
 				TaskId:    uuid.NewString(),
 				StudentId: uuid.NewString(),
+				Completed: true,
 			},
 			want: &pb.ChangeStatusTaskResponse{
 				TaskStatus: true,

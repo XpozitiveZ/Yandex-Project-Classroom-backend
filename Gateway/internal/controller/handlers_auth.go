@@ -5,9 +5,6 @@ import (
 	"Classroom/Gateway/pkg/logger"
 	"log/slog"
 	"net/http"
-
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 // RegisterHandler регистрирует нового пользователя
@@ -29,19 +26,7 @@ func (s *Server) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	resp, err := s.Auth.Register(r.Context(), body)
 	if err != nil {
 		logger.Error(r.Context(), "Handler auth.Register error", slog.Any("error", err))
-
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.AlreadyExists:
-				AlreadyExists(w, "email already exists")
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -67,19 +52,7 @@ func (s *Server) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	resp, err := s.Auth.Login(r.Context(), body)
 	if err != nil {
 		logger.Error(r.Context(), "Handler auth.Login error", slog.Any("error", err))
-
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.Unauthenticated:
-				Unauthorized(w, "invalid credentials")
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -104,17 +77,7 @@ func (s *Server) RefreshHandler(w http.ResponseWriter, r *http.Request) {
 	resp, err := s.Auth.Refresh(r.Context(), body)
 	if err != nil {
 		logger.Error(r.Context(), "Handler auth.Refresh error", slog.Any("error", err))
-
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.Unauthenticated:
-				Unauthorized(w, "invalid refresh token")
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 
@@ -140,15 +103,7 @@ func (s *Server) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	resp, err := s.Auth.Logout(r.Context(), body)
 	if err != nil {
 		logger.Error(r.Context(), "Handler auth.Logout error", slog.Any("error", err))
-
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+		handleGRPCError(w, err)
 		return
 	}
 	WriteJSON(w, resp, http.StatusOK)
@@ -171,24 +126,94 @@ func (s *Server) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 func (s *Server) GetUserInfoHandler(w http.ResponseWriter, r *http.Request) {
 	body := GetBody[auth.GetUserInfoRequest](r.Context())
 
+	claims, ok := GetClaims(r.Context())
+	if !ok {
+		Unauthorized(w)
+		return
+	}
+	if body.UserID != claims.UserID && !claims.IsSuperUser && claims.Role != "admin" {
+		shared, err := s.Courses.HaveSharedCourse(r.Context(), claims.UserID, body.UserID)
+		if err != nil {
+			logger.Error(r.Context(), "Handler courses.HaveSharedCourse error", slog.Any("error", err))
+			handleGRPCError(w, err)
+			return
+		}
+		if !shared {
+			Forbidden(w)
+			return
+		}
+	}
+
 	resp, err := s.Auth.GetUserInfo(r.Context(), s.Redis, body)
 	if err != nil {
 		logger.Error(r.Context(), "Handler auth.GetUserInfo error", slog.Any("error", err))
+		handleGRPCError(w, err)
+		return
+	}
 
-		if e, ok := status.FromError(err); ok {
-			switch e.Code() {
-			case codes.InvalidArgument:
-				BadRequest(w, e.Message())
-			case codes.Unauthenticated:
-				Unauthorized(w)
-			case codes.NotFound:
-				NotFound(w)
-			case codes.Unavailable:
-				ServiceUnavailable(w)
-			}
-		} else {
-			InternalError(w)
-		}
+	WriteJSON(w, resp, http.StatusOK)
+}
+
+// MeHandler возвращает информацию текущего пользователя
+// @Summary Информация текущего пользователя
+// @Description Возвращает данные аутентифицированного пользователя из токена
+// @Tags Auth
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} auth.GetUserInfoResponse
+// @Failure 401 {object} ErrorResponse "Требуется авторизация"
+// @Failure 404 {object} ErrorResponse "Пользователь не найден"
+// @Failure 500 {object} ErrorResponse "Внутренняя ошибка"
+// @Failure 503 {object} ErrorResponse "Сервис недоступен"
+// @Router /auth/me [get]
+func (s *Server) MeHandler(w http.ResponseWriter, r *http.Request) {
+	claims, ok := GetClaims(r.Context())
+	if !ok {
+		Unauthorized(w)
+		return
+	}
+
+	body := auth.GetUserInfoRequest{
+		UserID: claims.UserID,
+	}
+
+	resp, err := s.Auth.GetUserInfo(r.Context(), s.Redis, body)
+	if err != nil {
+		logger.Error(r.Context(), "Handler auth.GetUserInfo error", slog.Any("error", err))
+		handleGRPCError(w, err)
+		return
+	}
+
+	WriteJSON(w, resp, http.StatusOK)
+}
+
+// UpdateMeHandler обновляет профиль текущего пользователя
+// @Summary Редактирование профиля
+// @Description Обновляет имя и фамилию текущего пользователя. Неизвестные поля (email, role, is_superuser, пароль) отклоняются
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body auth.UpdateMeRequest true "Поля профиля"
+// @Success 200 {object} auth.GetUserInfoResponse
+// @Failure 400 {object} ErrorResponse "Некорректные данные"
+// @Failure 401 {object} ErrorResponse "Требуется авторизация"
+// @Failure 404 {object} ErrorResponse "Пользователь не найден"
+// @Failure 500 {object} ErrorResponse "Внутренняя ошибка"
+// @Failure 503 {object} ErrorResponse "Сервис недоступен"
+// @Router /auth/me [patch]
+func (s *Server) UpdateMeHandler(w http.ResponseWriter, r *http.Request) {
+	claims, ok := GetClaims(r.Context())
+	if !ok {
+		Unauthorized(w)
+		return
+	}
+	body := GetBody[auth.UpdateMeRequest](r.Context())
+
+	resp, err := s.Auth.UpdateUser(r.Context(), s.Redis, claims.UserID, body)
+	if err != nil {
+		logger.Error(r.Context(), "Handler auth.UpdateUser error", slog.Any("error", err))
+		handleGRPCError(w, err)
 		return
 	}
 

@@ -39,6 +39,61 @@ func (_m *MockAuthService) EXPECT() *MockAuthService_Expecter {
 	return &MockAuthService_Expecter{mock: &_m.Mock}
 }
 
+// GetUserByEmail provides a mock function for the type MockAuthService
+func (_mock *MockAuthService) GetUserByEmail(ctx context.Context, email string) (domain.User, error) {
+	ret := _mock.Called(ctx, email)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetUserByEmail")
+	}
+
+	var r0 domain.User
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (domain.User, error)); ok {
+		return returnFunc(ctx, email)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) domain.User); ok {
+		r0 = returnFunc(ctx, email)
+	} else {
+		r0 = ret.Get(0).(domain.User)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, email)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockAuthService_GetUserByEmail_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetUserByEmail'
+type MockAuthService_GetUserByEmail_Call struct {
+	*mock.Call
+}
+
+// GetUserByEmail is a helper method to define mock.On call
+//   - ctx
+//   - email
+func (_e *MockAuthService_Expecter) GetUserByEmail(ctx interface{}, email interface{}) *MockAuthService_GetUserByEmail_Call {
+	return &MockAuthService_GetUserByEmail_Call{Call: _e.mock.On("GetUserByEmail", ctx, email)}
+}
+
+func (_c *MockAuthService_GetUserByEmail_Call) Run(run func(ctx context.Context, email string)) *MockAuthService_GetUserByEmail_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string))
+	})
+	return _c
+}
+
+func (_c *MockAuthService_GetUserByEmail_Call) Return(user domain.User, err error) *MockAuthService_GetUserByEmail_Call {
+	_c.Call.Return(user, err)
+	return _c
+}
+
+func (_c *MockAuthService_GetUserByEmail_Call) RunAndReturn(run func(ctx context.Context, email string) (domain.User, error)) *MockAuthService_GetUserByEmail_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetUserInfo provides a mock function for the type MockAuthService
 func (_mock *MockAuthService) GetUserInfo(ctx context.Context, userID string) (domain.User, error) {
 	ret := _mock.Called(ctx, userID)
@@ -301,6 +356,61 @@ func (_c *MockAuthService_Register_Call) Return(s string, err error) *MockAuthSe
 }
 
 func (_c *MockAuthService_Register_Call) RunAndReturn(run func(ctx context.Context, dto1 dto.RegisterDTO) (string, error)) *MockAuthService_Register_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateUser provides a mock function for the type MockAuthService
+func (_mock *MockAuthService) UpdateUser(ctx context.Context, payload dto.UpdateUserDTO) (domain.User, error) {
+	ret := _mock.Called(ctx, payload)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateUser")
+	}
+
+	var r0 domain.User
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, dto.UpdateUserDTO) (domain.User, error)); ok {
+		return returnFunc(ctx, payload)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, dto.UpdateUserDTO) domain.User); ok {
+		r0 = returnFunc(ctx, payload)
+	} else {
+		r0 = ret.Get(0).(domain.User)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, dto.UpdateUserDTO) error); ok {
+		r1 = returnFunc(ctx, payload)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockAuthService_UpdateUser_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateUser'
+type MockAuthService_UpdateUser_Call struct {
+	*mock.Call
+}
+
+// UpdateUser is a helper method to define mock.On call
+//   - ctx
+//   - payload
+func (_e *MockAuthService_Expecter) UpdateUser(ctx interface{}, payload interface{}) *MockAuthService_UpdateUser_Call {
+	return &MockAuthService_UpdateUser_Call{Call: _e.mock.On("UpdateUser", ctx, payload)}
+}
+
+func (_c *MockAuthService_UpdateUser_Call) Run(run func(ctx context.Context, payload dto.UpdateUserDTO)) *MockAuthService_UpdateUser_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(dto.UpdateUserDTO))
+	})
+	return _c
+}
+
+func (_c *MockAuthService_UpdateUser_Call) Return(user domain.User, err error) *MockAuthService_UpdateUser_Call {
+	_c.Call.Return(user, err)
+	return _c
+}
+
+func (_c *MockAuthService_UpdateUser_Call) RunAndReturn(run func(ctx context.Context, payload dto.UpdateUserDTO) (domain.User, error)) *MockAuthService_UpdateUser_Call {
 	_c.Call.Return(run)
 	return _c
 }

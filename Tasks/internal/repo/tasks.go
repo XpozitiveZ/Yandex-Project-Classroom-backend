@@ -44,8 +44,8 @@ func (r *taskRepo) CourseExists(ctx context.Context, courseID string) (bool, err
 func (r *taskRepo) Create(ctx context.Context, payload dto.CreateTaskDTO) (domain.Task, error) {
 	query, args := r.qb.
 		Insert("tasks").
-		Columns("course_id", "title", "content").
-		Values(payload.CourseID, payload.Title, payload.Content).
+		Columns("course_id", "lesson_id", "title", "content").
+		Values(payload.CourseID, payload.LessonID, payload.Title, payload.Content).
 		Suffix("RETURNING *").
 		MustSql()
 
@@ -76,12 +76,35 @@ func (r *taskRepo) GetByID(ctx context.Context, id string) (domain.Task, error) 
 	return task.ToDomain(), nil
 }
 
-func (r *taskRepo) ListByCourseID(ctx context.Context, courseID string) ([]domain.Task, error) {
+// LessonCourseID возвращает course_id урока или domain.ErrLessonNotFound.
+func (r *taskRepo) LessonCourseID(ctx context.Context, lessonID string) (string, error) {
 	query, args := r.qb.
+		Select("course_id").
+		From("lessons").
+		Where(sq.Eq{"lesson_id": lessonID}).
+		MustSql()
+
+	var courseID string
+	err := r.storage.GetContext(ctx, &courseID, query, args...)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", domain.ErrLessonNotFound
+	}
+	if err != nil {
+		return "", err
+	}
+	return courseID, nil
+}
+
+func (r *taskRepo) ListByCourseID(ctx context.Context, courseID string, lessonID *string) ([]domain.Task, error) {
+	b := r.qb.
 		Select("*").
 		From("tasks").
 		Where(sq.Eq{"course_id": courseID}).
-		MustSql()
+		OrderBy("created_at")
+	if lessonID != nil {
+		b = b.Where(sq.Eq{"lesson_id": *lessonID})
+	}
+	query, args := b.MustSql()
 
 	var tasks []Task
 	err := r.storage.SelectContext(ctx, &tasks, query, args...)
@@ -129,8 +152,8 @@ func (r *taskRepo) Delete(ctx context.Context, id string) error {
 	return err
 }
 
-func (r *taskRepo) ListByStudentID(ctx context.Context, studentID, courseID string) ([]domain.StudentTask, error) {
-	query, args := r.qb.
+func (r *taskRepo) ListByStudentID(ctx context.Context, studentID, courseID string, lessonID *string) ([]domain.StudentTask, error) {
+	b := r.qb.
 		Select(
 			"t.task_id AS task_id",
 			"t.title AS title",
@@ -138,12 +161,17 @@ func (r *taskRepo) ListByStudentID(ctx context.Context, studentID, courseID stri
 			"COALESCE(ts.completed, FALSE) AS completed",
 			"t.created_at AS created_at",
 			"e.course_id AS course_id",
+			"t.lesson_id AS lesson_id",
 		).
 		From("tasks t").
 		Join("enrollments e ON e.course_id = t.course_id").
 		LeftJoin("task_submissions ts ON ts.task_id = t.task_id AND ts.student_id = e.student_id").
 		Where(sq.Eq{"e.student_id": studentID, "t.course_id": courseID}).
-		MustSql()
+		OrderBy("t.created_at")
+	if lessonID != nil {
+		b = b.Where(sq.Eq{"t.lesson_id": *lessonID})
+	}
+	query, args := b.MustSql()
 
 	var tasks []StudentTask
 	err := r.storage.SelectContext(ctx, &tasks, query, args...)

@@ -72,66 +72,113 @@ func TestCoursesService_Create(t *testing.T) {
 
 func TestCoursesService_Get(t *testing.T) {
 	courseID := uuid.NewString()
-	teacherID := uuid.NewString()
-	studentID := uuid.NewString()
 
-	testCases := []struct {
-		name    string
-		setup   func(repo *mocks.MockCourseRepo)
-		userID  string
-		wantErr error
-	}{
-		{
-			name: "teacher sees a hidden course",
-			setup: func(repo *mocks.MockCourseRepo) {
-				repo.EXPECT().GetByID(mock.Anything, courseID).
-					Return(domain.Course{ID: courseID, TeacherID: teacherID, Visibility: false}, nil)
-			},
-			userID:  teacherID,
-			wantErr: nil,
-		},
-		{
-			name: "published course is visible to a student",
-			setup: func(repo *mocks.MockCourseRepo) {
-				repo.EXPECT().GetByID(mock.Anything, courseID).
-					Return(domain.Course{ID: courseID, TeacherID: teacherID, Visibility: true}, nil)
-			},
-			userID:  studentID,
-			wantErr: nil,
-		},
-		{
-			name: "hidden course is rejected",
-			setup: func(repo *mocks.MockCourseRepo) {
-				repo.EXPECT().GetByID(mock.Anything, courseID).
-					Return(domain.Course{ID: courseID, TeacherID: teacherID, Visibility: false}, nil)
-			},
-			userID:  studentID,
-			wantErr: domain.ErrCourseHidden,
-		},
-		{
-			name: "missing course is not found",
-			setup: func(repo *mocks.MockCourseRepo) {
-				repo.EXPECT().GetByID(mock.Anything, courseID).
-					Return(domain.Course{}, domain.ErrNotFound)
-			},
-			userID:  studentID,
-			wantErr: domain.ErrNotFound,
-		},
-	}
+	t.Run("returns the course", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		repo.EXPECT().GetByID(mock.Anything, courseID).
+			Return(domain.Course{ID: courseID}, nil)
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			repo := mocks.NewMockCourseRepo(t)
-			tc.setup(repo)
+		got, err := newService(repo, nil).Get(context.Background(), courseID, uuid.NewString())
+		require.NoError(t, err)
+		assert.Equal(t, courseID, got.ID)
+	})
 
-			_, err := newService(repo, nil).Get(context.Background(), courseID, tc.userID)
-			if tc.wantErr != nil {
-				assert.ErrorIs(t, err, tc.wantErr)
-				return
-			}
-			require.NoError(t, err)
-		})
-	}
+	t.Run("missing course is not found", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		repo.EXPECT().GetByID(mock.Anything, courseID).
+			Return(domain.Course{}, domain.ErrNotFound)
+
+		_, err := newService(repo, nil).Get(context.Background(), courseID, uuid.NewString())
+		assert.ErrorIs(t, err, domain.ErrNotFound)
+	})
+}
+
+func TestCoursesService_Leave(t *testing.T) {
+	courseID := uuid.NewString()
+	userID := uuid.NewString()
+
+	t.Run("student leaves", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		pr := mocks.NewMockProducer(t)
+		repo.EXPECT().IsTeacher(mock.Anything, courseID, userID).Return(false, nil)
+		repo.EXPECT().ExpelUser(mock.Anything, courseID, userID).
+			Return(domain.Enrollment{CourseID: courseID, StudentID: userID}, nil)
+		pr.EXPECT().PublishUserExpelled(events.UserExpelled{CourseID: courseID, UserID: userID}).Return(nil)
+
+		_, err := newService(repo, pr).Leave(context.Background(), courseID, userID)
+		require.NoError(t, err)
+	})
+
+	t.Run("teacher cannot leave", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		repo.EXPECT().IsTeacher(mock.Anything, courseID, userID).Return(true, nil)
+
+		_, err := newService(repo, nil).Leave(context.Background(), courseID, userID)
+		assert.ErrorIs(t, err, domain.ErrTeacherCannotLeave)
+	})
+}
+
+func TestCoursesService_Invites(t *testing.T) {
+	courseID := uuid.NewString()
+	userID := uuid.NewString()
+
+	t.Run("create returns a generated code", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		repo.EXPECT().CreateInvite(mock.Anything, mock.MatchedBy(func(p domain.CreateInviteParams) bool {
+			return p.CourseID == courseID && p.CreatedBy == userID && len(p.Code) == 24
+		})).Return(nil)
+
+		code, err := newService(repo, nil).CreateInvite(context.Background(), courseID, userID, nil, nil)
+		require.NoError(t, err)
+		assert.Len(t, code, 24)
+	})
+
+	t.Run("join publishes enrolment event", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		pr := mocks.NewMockProducer(t)
+		repo.EXPECT().JoinByCode(mock.Anything, "code", userID).
+			Return(domain.Enrollment{CourseID: courseID, StudentID: userID}, nil)
+		pr.EXPECT().PublishUserEnrolled(events.UserEnrolled{CourseID: courseID, UserID: userID}).Return(nil)
+
+		_, err := newService(repo, pr).JoinByCode(context.Background(), "code", userID)
+		require.NoError(t, err)
+	})
+
+	t.Run("join propagates expired invite", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		repo.EXPECT().JoinByCode(mock.Anything, "code", userID).
+			Return(domain.Enrollment{}, domain.ErrInviteExpired)
+
+		_, err := newService(repo, nil).JoinByCode(context.Background(), "code", userID)
+		assert.ErrorIs(t, err, domain.ErrInviteExpired)
+	})
+
+	t.Run("revoke unknown code is not found", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		repo.EXPECT().RevokeInvite(mock.Anything, courseID, "nope").Return(domain.ErrNotFound)
+
+		err := newService(repo, nil).RevokeInvite(context.Background(), courseID, "nope")
+		assert.ErrorIs(t, err, domain.ErrNotFound)
+	})
+}
+
+func TestCoursesService_HaveSharedCourse(t *testing.T) {
+	a, b := uuid.NewString(), uuid.NewString()
+
+	t.Run("same user needs no query", func(t *testing.T) {
+		got, err := newService(mocks.NewMockCourseRepo(t), nil).HaveSharedCourse(context.Background(), a, a)
+		require.NoError(t, err)
+		assert.True(t, got)
+	})
+
+	t.Run("delegates to repo", func(t *testing.T) {
+		repo := mocks.NewMockCourseRepo(t)
+		repo.EXPECT().HaveSharedCourse(mock.Anything, a, b).Return(true, nil)
+
+		got, err := newService(repo, nil).HaveSharedCourse(context.Background(), a, b)
+		require.NoError(t, err)
+		assert.True(t, got)
+	})
 }
 
 func TestCoursesService_Update(t *testing.T) {

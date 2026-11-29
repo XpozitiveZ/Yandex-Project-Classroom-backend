@@ -16,6 +16,7 @@ type UserRepo interface {
 	Create(ctx context.Context, dto dto.CreateUserDTO) (domain.User, error)
 	GetByEmail(ctx context.Context, email string) (domain.User, error)
 	GetByID(ctx context.Context, id string) (domain.User, error)
+	Update(ctx context.Context, dto dto.UpdateUserDTO) (domain.User, error)
 }
 
 type TokenRepo interface {
@@ -84,13 +85,23 @@ func (a *authService) Login(ctx context.Context, payload dto.LoginDTO) (dto.Toke
 		return dto.TokensDTO{}, fmt.Errorf("failed to create refresh token: %w", err)
 	}
 
-	accessToken, err := SignJWT(user.ID, user.IsSuperUser, []byte(a.conf.JwtSecret), a.conf.AccessTTL)
+	accessToken, err := SignJWT(user.ID, user.Role, []byte(a.conf.JwtSecret), a.conf.AccessTTL)
 	if err != nil {
 		return dto.TokensDTO{}, fmt.Errorf("failed to sign access token: %w", err)
 	}
 
 	a.logger.Info("user logged in", "id", user.ID)
-	return dto.TokensDTO{AccessToken: accessToken, RefreshToken: refreshToken}, nil
+	return dto.TokensDTO{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ExpiresIn:    int32(a.conf.AccessTTL.Seconds()),
+		UserID:       user.ID,
+		Email:        user.Email,
+		FirstName:    user.FirstName,
+		LastName:     user.LastName,
+		IsSuperUser:  user.IsSuperUser,
+		Role:         user.Role,
+	}, nil
 }
 
 func (a *authService) Refresh(ctx context.Context, refreshToken string) (string, error) {
@@ -111,7 +122,7 @@ func (a *authService) Refresh(ctx context.Context, refreshToken string) (string,
 		return "", fmt.Errorf("failed to get user by id: %w", err)
 	}
 
-	accessToken, err := SignJWT(user.ID, user.IsSuperUser, []byte(a.conf.JwtSecret), a.conf.AccessTTL)
+	accessToken, err := SignJWT(user.ID, user.Role, []byte(a.conf.JwtSecret), a.conf.AccessTTL)
 	if err != nil {
 		return "", fmt.Errorf("failed to sign access token: %w", err)
 	}
@@ -131,4 +142,16 @@ func (a *authService) Logout(ctx context.Context, refreshToken string) error {
 
 func (a *authService) GetUserInfo(ctx context.Context, userID string) (domain.User, error) {
 	return a.users.GetByID(ctx, userID)
+}
+
+func (a *authService) GetUserByEmail(ctx context.Context, email string) (domain.User, error) {
+	return a.users.GetByEmail(ctx, email)
+}
+
+func (a *authService) UpdateUser(ctx context.Context, payload dto.UpdateUserDTO) (domain.User, error) {
+	user, err := a.users.Update(ctx, payload)
+	if err != nil {
+		return domain.User{}, err
+	}
+	return user, nil
 }

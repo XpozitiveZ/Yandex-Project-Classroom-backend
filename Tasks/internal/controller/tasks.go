@@ -21,11 +21,11 @@ type TaskService interface {
 	Update(ctx context.Context, dto dto.UpdateTaskDTO) (domain.Task, error)
 	Delete(ctx context.Context, id string) error
 	GetTaskByID(ctx context.Context, id string) (domain.Task, error)
-	ListByCourseID(ctx context.Context, courseID string) ([]domain.Task, error)
-	ListByStudentID(ctx context.Context, studentID, courseID string) ([]domain.StudentTask, error)
+	ListByCourseID(ctx context.Context, courseID string, lessonID *string) ([]domain.Task, error)
+	ListByStudentID(ctx context.Context, studentID, courseID string, lessonID *string) ([]domain.StudentTask, error)
 
 	ListTaskStatuses(ctx context.Context, taskID string) ([]domain.TaskStatus, error)
-	ToggleTaskStatus(ctx context.Context, taskID, userID string) (domain.TaskStatus, error)
+	SetTaskStatus(ctx context.Context, taskID, userID string, completed bool) (domain.TaskStatus, error)
 }
 
 type taskController struct {
@@ -53,6 +53,7 @@ func (c *taskController) CreateTask(ctx context.Context, req *pb.CreateTaskReque
 		Title:    req.Title,
 		Content:  req.Description,
 		CourseID: req.CourseId,
+		LessonID: req.LessonId,
 	}
 
 	if err := c.validate.Struct(dto); err != nil {
@@ -63,6 +64,12 @@ func (c *taskController) CreateTask(ctx context.Context, req *pb.CreateTaskReque
 	taskID, err := c.svc.Create(ctx, dto)
 	if errors.Is(err, domain.ErrNotFound) {
 		return nil, status.Error(codes.NotFound, "course not found")
+	}
+	if errors.Is(err, domain.ErrLessonNotFound) {
+		return nil, status.Error(codes.NotFound, "lesson not found")
+	}
+	if errors.Is(err, domain.ErrLessonCourseMismatch) {
+		return nil, status.Error(codes.InvalidArgument, "lesson does not belong to the course")
 	}
 	if err != nil {
 		c.logger.Error("failed to create task", "err", err)
@@ -92,6 +99,7 @@ func (c *taskController) GetTask(ctx context.Context, req *pb.GetTaskRequest) (*
 			Title:     task.Title,
 			Content:   task.Content,
 			CourseId:  task.CourseID,
+			LessonId:  task.LessonID,
 			CreatedAt: timestamppb.New(task.CreatedAt),
 		},
 	}, nil
@@ -101,7 +109,12 @@ func (c *taskController) GetTasks(ctx context.Context, req *pb.GetTasksRequest) 
 	if err := c.validate.Var(req.CourseId, "required,uuid"); err != nil {
 		return nil, status.Error(codes.InvalidArgument, "invalid task id")
 	}
-	tasks, err := c.svc.ListByCourseID(ctx, req.CourseId)
+	if req.LessonId != nil {
+		if err := c.validate.Var(req.GetLessonId(), "uuid"); err != nil {
+			return nil, status.Error(codes.InvalidArgument, "invalid lesson id")
+		}
+	}
+	tasks, err := c.svc.ListByCourseID(ctx, req.CourseId, req.LessonId)
 	if err != nil {
 		c.logger.Error("failed to get tasks", "err", err, "course_id", req.CourseId)
 		return nil, status.Error(codes.Internal, "failed to get tasks")
@@ -114,6 +127,7 @@ func (c *taskController) GetTasks(ctx context.Context, req *pb.GetTasksRequest) 
 			Title:     task.Title,
 			Content:   task.Content,
 			CourseId:  task.CourseID,
+			LessonId:  task.LessonID,
 			CreatedAt: timestamppb.New(task.CreatedAt),
 		}
 	}
@@ -159,7 +173,7 @@ func (c *taskController) ChangeStatusTask(ctx context.Context, req *pb.ChangeSta
 		return nil, status.Error(codes.InvalidArgument, "invalid student id")
 	}
 
-	taskStatus, err := c.svc.ToggleTaskStatus(ctx, req.TaskId, req.StudentId)
+	taskStatus, err := c.svc.SetTaskStatus(ctx, req.TaskId, req.StudentId, req.Completed)
 	if errors.Is(err, domain.ErrNotFound) {
 		return nil, status.Error(codes.NotFound, "task not found")
 	}
@@ -194,7 +208,12 @@ func (c *taskController) GetTasksForStudent(ctx context.Context, req *pb.GetTask
 		return nil, status.Error(codes.InvalidArgument, "invalid student id")
 	}
 
-	tasks, err := c.svc.ListByStudentID(ctx, req.StudentId, req.CourseId)
+	if req.LessonId != nil {
+		if err := c.validate.Var(req.GetLessonId(), "uuid"); err != nil {
+			return nil, status.Error(codes.InvalidArgument, "invalid lesson id")
+		}
+	}
+	tasks, err := c.svc.ListByStudentID(ctx, req.StudentId, req.CourseId, req.LessonId)
 	if err != nil {
 		c.logger.Error("failed to get tasks for student", "err", err, "student_id", req.StudentId, "course_id", req.CourseId)
 		return nil, status.Error(codes.Internal, "failed to get tasks for student")
@@ -208,6 +227,7 @@ func (c *taskController) GetTasksForStudent(ctx context.Context, req *pb.GetTask
 			Content:   task.Content,
 			CourseId:  task.CourseID,
 			Completed: task.Completed,
+			LessonId:  task.LessonID,
 			CreatedAt: timestamppb.New(task.CreatedAt),
 		}
 	}

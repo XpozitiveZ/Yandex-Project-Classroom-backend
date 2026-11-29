@@ -250,9 +250,64 @@ func (_c *MockTaskRepo_GetByID_Call) RunAndReturn(run func(ctx context.Context, 
 	return _c
 }
 
+// LessonCourseID provides a mock function for the type MockTaskRepo
+func (_mock *MockTaskRepo) LessonCourseID(ctx context.Context, lessonID string) (string, error) {
+	ret := _mock.Called(ctx, lessonID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for LessonCourseID")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (string, error)); ok {
+		return returnFunc(ctx, lessonID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) string); ok {
+		r0 = returnFunc(ctx, lessonID)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, lessonID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockTaskRepo_LessonCourseID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'LessonCourseID'
+type MockTaskRepo_LessonCourseID_Call struct {
+	*mock.Call
+}
+
+// LessonCourseID is a helper method to define mock.On call
+//   - ctx
+//   - lessonID
+func (_e *MockTaskRepo_Expecter) LessonCourseID(ctx interface{}, lessonID interface{}) *MockTaskRepo_LessonCourseID_Call {
+	return &MockTaskRepo_LessonCourseID_Call{Call: _e.mock.On("LessonCourseID", ctx, lessonID)}
+}
+
+func (_c *MockTaskRepo_LessonCourseID_Call) Run(run func(ctx context.Context, lessonID string)) *MockTaskRepo_LessonCourseID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string))
+	})
+	return _c
+}
+
+func (_c *MockTaskRepo_LessonCourseID_Call) Return(s string, err error) *MockTaskRepo_LessonCourseID_Call {
+	_c.Call.Return(s, err)
+	return _c
+}
+
+func (_c *MockTaskRepo_LessonCourseID_Call) RunAndReturn(run func(ctx context.Context, lessonID string) (string, error)) *MockTaskRepo_LessonCourseID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ListByCourseID provides a mock function for the type MockTaskRepo
-func (_mock *MockTaskRepo) ListByCourseID(ctx context.Context, courseID string) ([]domain.Task, error) {
-	ret := _mock.Called(ctx, courseID)
+func (_mock *MockTaskRepo) ListByCourseID(ctx context.Context, courseID string, lessonID *string) ([]domain.Task, error) {
+	ret := _mock.Called(ctx, courseID, lessonID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListByCourseID")
@@ -260,18 +315,18 @@ func (_mock *MockTaskRepo) ListByCourseID(ctx context.Context, courseID string) 
 
 	var r0 []domain.Task
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) ([]domain.Task, error)); ok {
-		return returnFunc(ctx, courseID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *string) ([]domain.Task, error)); ok {
+		return returnFunc(ctx, courseID, lessonID)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) []domain.Task); ok {
-		r0 = returnFunc(ctx, courseID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *string) []domain.Task); ok {
+		r0 = returnFunc(ctx, courseID, lessonID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]domain.Task)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
-		r1 = returnFunc(ctx, courseID)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, *string) error); ok {
+		r1 = returnFunc(ctx, courseID, lessonID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -286,13 +341,14 @@ type MockTaskRepo_ListByCourseID_Call struct {
 // ListByCourseID is a helper method to define mock.On call
 //   - ctx
 //   - courseID
-func (_e *MockTaskRepo_Expecter) ListByCourseID(ctx interface{}, courseID interface{}) *MockTaskRepo_ListByCourseID_Call {
-	return &MockTaskRepo_ListByCourseID_Call{Call: _e.mock.On("ListByCourseID", ctx, courseID)}
+//   - lessonID
+func (_e *MockTaskRepo_Expecter) ListByCourseID(ctx interface{}, courseID interface{}, lessonID interface{}) *MockTaskRepo_ListByCourseID_Call {
+	return &MockTaskRepo_ListByCourseID_Call{Call: _e.mock.On("ListByCourseID", ctx, courseID, lessonID)}
 }
 
-func (_c *MockTaskRepo_ListByCourseID_Call) Run(run func(ctx context.Context, courseID string)) *MockTaskRepo_ListByCourseID_Call {
+func (_c *MockTaskRepo_ListByCourseID_Call) Run(run func(ctx context.Context, courseID string, lessonID *string)) *MockTaskRepo_ListByCourseID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(context.Context), args[1].(string))
+		run(args[0].(context.Context), args[1].(string), args[2].(*string))
 	})
 	return _c
 }
@@ -302,14 +358,14 @@ func (_c *MockTaskRepo_ListByCourseID_Call) Return(tasks []domain.Task, err erro
 	return _c
 }
 
-func (_c *MockTaskRepo_ListByCourseID_Call) RunAndReturn(run func(ctx context.Context, courseID string) ([]domain.Task, error)) *MockTaskRepo_ListByCourseID_Call {
+func (_c *MockTaskRepo_ListByCourseID_Call) RunAndReturn(run func(ctx context.Context, courseID string, lessonID *string) ([]domain.Task, error)) *MockTaskRepo_ListByCourseID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListByStudentID provides a mock function for the type MockTaskRepo
-func (_mock *MockTaskRepo) ListByStudentID(ctx context.Context, studentID string, courseID string) ([]domain.StudentTask, error) {
-	ret := _mock.Called(ctx, studentID, courseID)
+func (_mock *MockTaskRepo) ListByStudentID(ctx context.Context, studentID string, courseID string, lessonID *string) ([]domain.StudentTask, error) {
+	ret := _mock.Called(ctx, studentID, courseID, lessonID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListByStudentID")
@@ -317,18 +373,18 @@ func (_mock *MockTaskRepo) ListByStudentID(ctx context.Context, studentID string
 
 	var r0 []domain.StudentTask
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) ([]domain.StudentTask, error)); ok {
-		return returnFunc(ctx, studentID, courseID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *string) ([]domain.StudentTask, error)); ok {
+		return returnFunc(ctx, studentID, courseID, lessonID)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) []domain.StudentTask); ok {
-		r0 = returnFunc(ctx, studentID, courseID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *string) []domain.StudentTask); ok {
+		r0 = returnFunc(ctx, studentID, courseID, lessonID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]domain.StudentTask)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
-		r1 = returnFunc(ctx, studentID, courseID)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *string) error); ok {
+		r1 = returnFunc(ctx, studentID, courseID, lessonID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -344,13 +400,14 @@ type MockTaskRepo_ListByStudentID_Call struct {
 //   - ctx
 //   - studentID
 //   - courseID
-func (_e *MockTaskRepo_Expecter) ListByStudentID(ctx interface{}, studentID interface{}, courseID interface{}) *MockTaskRepo_ListByStudentID_Call {
-	return &MockTaskRepo_ListByStudentID_Call{Call: _e.mock.On("ListByStudentID", ctx, studentID, courseID)}
+//   - lessonID
+func (_e *MockTaskRepo_Expecter) ListByStudentID(ctx interface{}, studentID interface{}, courseID interface{}, lessonID interface{}) *MockTaskRepo_ListByStudentID_Call {
+	return &MockTaskRepo_ListByStudentID_Call{Call: _e.mock.On("ListByStudentID", ctx, studentID, courseID, lessonID)}
 }
 
-func (_c *MockTaskRepo_ListByStudentID_Call) Run(run func(ctx context.Context, studentID string, courseID string)) *MockTaskRepo_ListByStudentID_Call {
+func (_c *MockTaskRepo_ListByStudentID_Call) Run(run func(ctx context.Context, studentID string, courseID string, lessonID *string)) *MockTaskRepo_ListByStudentID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(context.Context), args[1].(string), args[2].(string))
+		run(args[0].(context.Context), args[1].(string), args[2].(string), args[3].(*string))
 	})
 	return _c
 }
@@ -360,7 +417,7 @@ func (_c *MockTaskRepo_ListByStudentID_Call) Return(studentTasks []domain.Studen
 	return _c
 }
 
-func (_c *MockTaskRepo_ListByStudentID_Call) RunAndReturn(run func(ctx context.Context, studentID string, courseID string) ([]domain.StudentTask, error)) *MockTaskRepo_ListByStudentID_Call {
+func (_c *MockTaskRepo_ListByStudentID_Call) RunAndReturn(run func(ctx context.Context, studentID string, courseID string, lessonID *string) ([]domain.StudentTask, error)) *MockTaskRepo_ListByStudentID_Call {
 	_c.Call.Return(run)
 	return _c
 }

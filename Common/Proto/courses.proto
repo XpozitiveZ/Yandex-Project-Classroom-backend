@@ -18,6 +18,13 @@ service CoursesService {
     rpc ExpelUser(ExpelUserRequest) returns (ExpelUserResponse); 
     rpc IsTeacher(IsTeacherRequest) returns (IsTeacherResponse); 
     rpc IsMember(IsMemberRequest) returns (IsMemberResponse); 
+    rpc ListPublicCourses(ListPublicCoursesRequest) returns (ListPublicCoursesResponse);
+    rpc JoinPublicCourse(JoinPublicCourseRequest) returns (JoinPublicCourseResponse);
+    rpc LeaveCourse(LeaveCourseRequest) returns (LeaveCourseResponse);
+    rpc CreateInvite(CreateInviteRequest) returns (CreateInviteResponse);
+    rpc RevokeInvite(RevokeInviteRequest) returns (RevokeInviteResponse);
+    rpc JoinByCode(JoinByCodeRequest) returns (JoinByCodeResponse);
+    rpc HaveSharedCourse(HaveSharedCourseRequest) returns (HaveSharedCourseResponse);
     rpc GetCourseStudents(GetCourseStudentsRequest) returns(GetCourseStudentsResponse); 
 }
 
@@ -30,6 +37,7 @@ message Course {
     optional google.protobuf.Timestamp start_time = 6; 
     optional google.protobuf.Timestamp end_time = 7;   
     google.protobuf.Timestamp created_at = 8;          
+    bool public = 9;
 }
 
 message Student {
@@ -49,9 +57,10 @@ message CreateCourseRequest {
     string user_id = 1;
     string title = 2;
     string description = 3;
-    bool visibility = 4;
+    optional bool visibility = 4;
     optional google.protobuf.Timestamp start_time = 5;
     optional google.protobuf.Timestamp end_time = 6;
+    optional bool public = 7;
 }
 
 message CreateCourseResponse {
@@ -90,6 +99,7 @@ message UpdateCourseRequest {
     optional bool visibility = 5;
     optional google.protobuf.Timestamp start_time = 6;
     optional google.protobuf.Timestamp end_time = 7;
+    optional bool public = 8;
 }
 
 message UpdateCourseResponse {
@@ -150,4 +160,75 @@ message GetCourseStudentsResponse{
     int32 index = 1;
     int32 total = 2;
     repeated Student students = 3;
+}
+
+message LeaveCourseRequest {
+    string course_id = 1;
+    string user_id = 2;
+}
+
+message LeaveCourseResponse {
+    Enrollment enrollment = 1;
+}
+
+message CreateInviteRequest {
+    string course_id = 1;
+    string user_id = 2;
+    optional google.protobuf.Timestamp expires_at = 3;
+    optional int32 max_uses = 4;
+}
+
+message CreateInviteResponse {
+    string code = 1;
+}
+
+message RevokeInviteRequest {
+    string course_id = 1;
+    string code = 2;
+}
+
+message RevokeInviteResponse {}
+
+message JoinByCodeRequest {
+    string code = 1;
+    string user_id = 2;
+}
+
+message JoinByCodeResponse {
+    Enrollment enrollment = 1;
+}
+
+message HaveSharedCourseRequest {
+    string user_id = 1;
+    string other_user_id = 2;
+}
+
+message HaveSharedCourseResponse {
+    bool shared = 1;
+}
+
+message PublicCourse {
+    Course course = 1;
+    bool is_member = 2;
+}
+
+message ListPublicCoursesRequest {
+    string user_id = 1;
+    int32 index = 2;
+    int32 limit = 3;
+    optional string q = 4;
+}
+
+message ListPublicCoursesResponse {
+    repeated PublicCourse courses = 1;
+    int32 total = 2;
+}
+
+message JoinPublicCourseRequest {
+    string course_id = 1;
+    string user_id = 2;
+}
+
+message JoinPublicCourseResponse {
+    Enrollment enrollment = 1;
 }

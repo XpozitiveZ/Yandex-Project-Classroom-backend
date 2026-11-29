@@ -10,6 +10,8 @@ service AuthService {
   rpc Refresh(RefreshRequest)   returns (RefreshResponse);  
   rpc Logout(LogoutRequest)     returns (LogoutResponse);   
   rpc GetUserInfo(GetUserInfoRequest) returns (GetUserInfoResponse); 
+  rpc GetUserByEmail(GetUserByEmailRequest) returns (GetUserInfoResponse);
+  rpc UpdateUser(UpdateUserRequest) returns (GetUserInfoResponse);
 }
 
 message RegisterRequest {
@@ -31,6 +33,17 @@ message LoginRequest {
 message LoginResponse {
   string access_token = 1;
   string refresh_token = 2;
+  int32 expires_in = 3;
+  User user = 4;
+}
+
+message User {
+  string user_id = 1;
+  string email = 2;
+  string first_name = 3;
+  string last_name = 4;
+  bool is_superuser = 5;
+  string role = 6;
 }
 
 message RefreshRequest {
@@ -47,6 +60,10 @@ message LogoutRequest {
 
 message LogoutResponse {}
 
+message GetUserByEmailRequest {
+  string email = 1;
+}
+
 message GetUserInfoRequest {
   string user_id = 1;
 }
@@ -57,4 +74,11 @@ message GetUserInfoResponse {
   string first_name = 3;
   string last_name = 4;
   bool is_superuser = 5;
+  string role = 6;
+}
+
+message UpdateUserRequest {
+  string user_id = 1;
+  optional string first_name = 2;
+  optional string last_name = 3;
 }

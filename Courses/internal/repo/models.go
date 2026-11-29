@@ -12,6 +12,7 @@ type Course struct {
 	Title       string       `db:"title"`
 	Description string       `db:"description"`
 	Visibility  bool         `db:"visibility"`
+	Public      bool         `db:"public"`
 	StartTime   sql.NullTime `db:"start_time"`
 	EndTime     sql.NullTime `db:"end_time"`
 	CreatedAt   time.Time    `db:"created_at"`
@@ -31,6 +32,7 @@ func (c Course) ToDomain() domain.Course {
 		Title:       c.Title,
 		Description: c.Description,
 		Visibility:  c.Visibility,
+		Public:      c.Public,
 		StartTime:   startTime,
 		EndTime:     endTime,
 		CreatedAt:   c.CreatedAt,

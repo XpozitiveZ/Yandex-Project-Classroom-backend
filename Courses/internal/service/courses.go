@@ -5,6 +5,8 @@ import (
 	"Classroom/Courses/internal/dto"
 	"Classroom/Courses/pkg/events"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -17,13 +19,20 @@ type CourseRepo interface {
 	Update(ctx context.Context, dto dto.UpdateCourseDTO) (domain.Course, error)
 	Delete(ctx context.Context, courseID string) (domain.Course, error)
 
-	// Делает фильтрацию по visibility, start_time, end_time и teacher_id
 	ListByStudentID(ctx context.Context, teacherID string) ([]domain.Course, error)
 	ListByTeacherID(ctx context.Context, teacherID string) ([]domain.Course, error)
 
 	ListCourseStudents(ctx context.Context, courseID string, index, limit int32) ([]domain.Student, int32, error)
 	EnrollUser(ctx context.Context, courseID, studentID string) (domain.Enrollment, error)
 	ExpelUser(ctx context.Context, courseID, studentID string) (domain.Enrollment, error)
+
+	ListPublic(ctx context.Context, userID string, q *string, index, limit int32) ([]domain.PublicCourse, int32, error)
+	JoinPublic(ctx context.Context, courseID, userID string) (domain.Enrollment, error)
+
+	CreateInvite(ctx context.Context, p domain.CreateInviteParams) error
+	RevokeInvite(ctx context.Context, courseID, code string) error
+	JoinByCode(ctx context.Context, code, userID string) (domain.Enrollment, error)
+	HaveSharedCourse(ctx context.Context, userA, userB string) (bool, error)
 
 	IsTeacher(ctx context.Context, courseID, teacherID string) (bool, error)
 	IsMember(ctx context.Context, courseID, userID string) (bool, error)
@@ -54,28 +63,8 @@ func (s *CoursesService) Create(ctx context.Context, payload dto.CreateCourseDTO
 	return course, nil
 }
 
-// Get возвращает курс, если он виден пользователю: владелец видит всегда,
-// остальные — только публичный курс внутри временного окна.
 func (s *CoursesService) Get(ctx context.Context, courseID, userID string) (domain.Course, error) {
-	course, err := s.repo.GetByID(ctx, courseID)
-	if err != nil {
-		return domain.Course{}, err
-	}
-
-	if course.TeacherID == userID {
-		return course, nil
-	}
-	if !course.Visibility {
-		return domain.Course{}, domain.ErrCourseHidden
-	}
-	if course.StartTime != nil && course.StartTime.Before(time.Now()) {
-		return domain.Course{}, domain.ErrCourseNotStarted
-	}
-	if course.EndTime != nil && course.EndTime.After(time.Now()) {
-		return domain.Course{}, domain.ErrCourseOver
-	}
-
-	return course, nil
+	return s.repo.GetByID(ctx, courseID)
 }
 
 func (s *CoursesService) Update(ctx context.Context, payload dto.UpdateCourseDTO) (domain.Course, error) {
@@ -128,7 +117,6 @@ func (s *CoursesService) Expel(ctx context.Context, courseID, userID string) (do
 	})
 	if err != nil {
 		s.logger.Error("failed to publish user expelled event", "error", err)
-		// не возвращаем ошибку потому что действие и так было выполнено в бд, фикс будет через логи
 	}
 
 	s.logger.Info("user expelled", "course_id", enrollment.CourseID, "student_id", enrollment.StudentID)
@@ -206,4 +194,95 @@ func (s *CoursesService) ListStudents(ctx context.Context, courseID string, inde
 		return nil, 0, fmt.Errorf("failed to get course students: %w", err)
 	}
 	return students, total, nil
+}
+
+func (s *CoursesService) Leave(ctx context.Context, courseID, userID string) (domain.Enrollment, error) {
+	isTeacher, err := s.repo.IsTeacher(ctx, courseID, userID)
+	if err != nil {
+		return domain.Enrollment{}, fmt.Errorf("%w: %v", domain.ErrCheckTeacher, err)
+	}
+	if isTeacher {
+		return domain.Enrollment{}, domain.ErrTeacherCannotLeave
+	}
+	return s.Expel(ctx, courseID, userID)
+}
+
+func (s *CoursesService) CreateInvite(ctx context.Context, courseID, userID string, expiresAt *time.Time, maxUses *int32) (string, error) {
+	buf := make([]byte, 12)
+	if _, err := rand.Read(buf); err != nil {
+		return "", fmt.Errorf("failed to generate invite code: %w", err)
+	}
+	code := hex.EncodeToString(buf)
+
+	err := s.repo.CreateInvite(ctx, domain.CreateInviteParams{
+		CourseID:  courseID,
+		CreatedBy: userID,
+		Code:      code,
+		ExpiresAt: expiresAt,
+		MaxUses:   maxUses,
+	})
+	if err != nil {
+		return "", fmt.Errorf("failed to create invite: %w", err)
+	}
+
+	s.logger.Info("invite created", "course_id", courseID)
+	return code, nil
+}
+
+func (s *CoursesService) RevokeInvite(ctx context.Context, courseID, code string) error {
+	if err := s.repo.RevokeInvite(ctx, courseID, code); err != nil {
+		return fmt.Errorf("failed to revoke invite: %w", err)
+	}
+	return nil
+}
+
+func (s *CoursesService) JoinByCode(ctx context.Context, code, userID string) (domain.Enrollment, error) {
+	enrollment, err := s.repo.JoinByCode(ctx, code, userID)
+	if err != nil {
+		return domain.Enrollment{}, fmt.Errorf("failed to join by code: %w", err)
+	}
+
+	if err := s.producer.PublishUserEnrolled(events.UserEnrolled{
+		CourseID: enrollment.CourseID,
+		UserID:   enrollment.StudentID,
+	}); err != nil {
+		s.logger.Error("failed to publish user enrolled event", "error", err)
+	}
+
+	s.logger.Info("user joined by code", "course_id", enrollment.CourseID, "student_id", enrollment.StudentID)
+	return enrollment, nil
+}
+
+func (s *CoursesService) HaveSharedCourse(ctx context.Context, userA, userB string) (bool, error) {
+	if userA == userB {
+		return true, nil
+	}
+	shared, err := s.repo.HaveSharedCourse(ctx, userA, userB)
+	if err != nil {
+		return false, fmt.Errorf("failed to check shared course: %w", err)
+	}
+	return shared, nil
+}
+
+func (s *CoursesService) ListPublic(ctx context.Context, userID string, q *string, index, limit int32) ([]domain.PublicCourse, int32, error) {
+	courses, total, err := s.repo.ListPublic(ctx, userID, q, index, limit)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to list public courses: %w", err)
+	}
+	return courses, total, nil
+}
+
+func (s *CoursesService) JoinPublic(ctx context.Context, courseID, userID string) (domain.Enrollment, error) {
+	enrollment, err := s.repo.JoinPublic(ctx, courseID, userID)
+	if err != nil {
+		return domain.Enrollment{}, fmt.Errorf("failed to join public course: %w", err)
+	}
+
+	if err := s.producer.PublishUserEnrolled(events.UserEnrolled{
+		CourseID: enrollment.CourseID,
+		UserID:   enrollment.StudentID,
+	}); err != nil {
+		s.logger.Error("failed to publish user enrolled event", "error", err)
+	}
+	return enrollment, nil
 }

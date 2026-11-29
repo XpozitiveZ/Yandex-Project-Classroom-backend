@@ -6,7 +6,8 @@ type CreateCourseDTO struct {
 	TeacherID   string `validate:"required,uuid"`
 	Title       string `validate:"required"`
 	Description string `validate:"required"`
-	Visibility  bool
+	Visibility  *bool
+	Public      *bool
 	StartTime   *time.Time
 	EndTime     *time.Time
 }
@@ -16,6 +17,7 @@ type UpdateCourseDTO struct {
 	Title       *string
 	Description *string
 	Visibility  *bool
+	Public      *bool
 	StartTime   *time.Time
 	EndTime     *time.Time
 }

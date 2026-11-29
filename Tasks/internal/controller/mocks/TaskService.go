@@ -196,8 +196,8 @@ func (_c *MockTaskService_GetTaskByID_Call) RunAndReturn(run func(ctx context.Co
 }
 
 // ListByCourseID provides a mock function for the type MockTaskService
-func (_mock *MockTaskService) ListByCourseID(ctx context.Context, courseID string) ([]domain.Task, error) {
-	ret := _mock.Called(ctx, courseID)
+func (_mock *MockTaskService) ListByCourseID(ctx context.Context, courseID string, lessonID *string) ([]domain.Task, error) {
+	ret := _mock.Called(ctx, courseID, lessonID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListByCourseID")
@@ -205,18 +205,18 @@ func (_mock *MockTaskService) ListByCourseID(ctx context.Context, courseID strin
 
 	var r0 []domain.Task
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) ([]domain.Task, error)); ok {
-		return returnFunc(ctx, courseID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *string) ([]domain.Task, error)); ok {
+		return returnFunc(ctx, courseID, lessonID)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) []domain.Task); ok {
-		r0 = returnFunc(ctx, courseID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *string) []domain.Task); ok {
+		r0 = returnFunc(ctx, courseID, lessonID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]domain.Task)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
-		r1 = returnFunc(ctx, courseID)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, *string) error); ok {
+		r1 = returnFunc(ctx, courseID, lessonID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -231,13 +231,14 @@ type MockTaskService_ListByCourseID_Call struct {
 // ListByCourseID is a helper method to define mock.On call
 //   - ctx
 //   - courseID
-func (_e *MockTaskService_Expecter) ListByCourseID(ctx interface{}, courseID interface{}) *MockTaskService_ListByCourseID_Call {
-	return &MockTaskService_ListByCourseID_Call{Call: _e.mock.On("ListByCourseID", ctx, courseID)}
+//   - lessonID
+func (_e *MockTaskService_Expecter) ListByCourseID(ctx interface{}, courseID interface{}, lessonID interface{}) *MockTaskService_ListByCourseID_Call {
+	return &MockTaskService_ListByCourseID_Call{Call: _e.mock.On("ListByCourseID", ctx, courseID, lessonID)}
 }
 
-func (_c *MockTaskService_ListByCourseID_Call) Run(run func(ctx context.Context, courseID string)) *MockTaskService_ListByCourseID_Call {
+func (_c *MockTaskService_ListByCourseID_Call) Run(run func(ctx context.Context, courseID string, lessonID *string)) *MockTaskService_ListByCourseID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(context.Context), args[1].(string))
+		run(args[0].(context.Context), args[1].(string), args[2].(*string))
 	})
 	return _c
 }
@@ -247,14 +248,14 @@ func (_c *MockTaskService_ListByCourseID_Call) Return(tasks []domain.Task, err e
 	return _c
 }
 
-func (_c *MockTaskService_ListByCourseID_Call) RunAndReturn(run func(ctx context.Context, courseID string) ([]domain.Task, error)) *MockTaskService_ListByCourseID_Call {
+func (_c *MockTaskService_ListByCourseID_Call) RunAndReturn(run func(ctx context.Context, courseID string, lessonID *string) ([]domain.Task, error)) *MockTaskService_ListByCourseID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ListByStudentID provides a mock function for the type MockTaskService
-func (_mock *MockTaskService) ListByStudentID(ctx context.Context, studentID string, courseID string) ([]domain.StudentTask, error) {
-	ret := _mock.Called(ctx, studentID, courseID)
+func (_mock *MockTaskService) ListByStudentID(ctx context.Context, studentID string, courseID string, lessonID *string) ([]domain.StudentTask, error) {
+	ret := _mock.Called(ctx, studentID, courseID, lessonID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListByStudentID")
@@ -262,18 +263,18 @@ func (_mock *MockTaskService) ListByStudentID(ctx context.Context, studentID str
 
 	var r0 []domain.StudentTask
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) ([]domain.StudentTask, error)); ok {
-		return returnFunc(ctx, studentID, courseID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *string) ([]domain.StudentTask, error)); ok {
+		return returnFunc(ctx, studentID, courseID, lessonID)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) []domain.StudentTask); ok {
-		r0 = returnFunc(ctx, studentID, courseID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *string) []domain.StudentTask); ok {
+		r0 = returnFunc(ctx, studentID, courseID, lessonID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]domain.StudentTask)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
-		r1 = returnFunc(ctx, studentID, courseID)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *string) error); ok {
+		r1 = returnFunc(ctx, studentID, courseID, lessonID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -289,13 +290,14 @@ type MockTaskService_ListByStudentID_Call struct {
 //   - ctx
 //   - studentID
 //   - courseID
-func (_e *MockTaskService_Expecter) ListByStudentID(ctx interface{}, studentID interface{}, courseID interface{}) *MockTaskService_ListByStudentID_Call {
-	return &MockTaskService_ListByStudentID_Call{Call: _e.mock.On("ListByStudentID", ctx, studentID, courseID)}
+//   - lessonID
+func (_e *MockTaskService_Expecter) ListByStudentID(ctx interface{}, studentID interface{}, courseID interface{}, lessonID interface{}) *MockTaskService_ListByStudentID_Call {
+	return &MockTaskService_ListByStudentID_Call{Call: _e.mock.On("ListByStudentID", ctx, studentID, courseID, lessonID)}
 }
 
-func (_c *MockTaskService_ListByStudentID_Call) Run(run func(ctx context.Context, studentID string, courseID string)) *MockTaskService_ListByStudentID_Call {
+func (_c *MockTaskService_ListByStudentID_Call) Run(run func(ctx context.Context, studentID string, courseID string, lessonID *string)) *MockTaskService_ListByStudentID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(context.Context), args[1].(string), args[2].(string))
+		run(args[0].(context.Context), args[1].(string), args[2].(string), args[3].(*string))
 	})
 	return _c
 }
@@ -305,7 +307,7 @@ func (_c *MockTaskService_ListByStudentID_Call) Return(studentTasks []domain.Stu
 	return _c
 }
 
-func (_c *MockTaskService_ListByStudentID_Call) RunAndReturn(run func(ctx context.Context, studentID string, courseID string) ([]domain.StudentTask, error)) *MockTaskService_ListByStudentID_Call {
+func (_c *MockTaskService_ListByStudentID_Call) RunAndReturn(run func(ctx context.Context, studentID string, courseID string, lessonID *string) ([]domain.StudentTask, error)) *MockTaskService_ListByStudentID_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -367,60 +369,16 @@ func (_c *MockTaskService_ListTaskStatuses_Call) RunAndReturn(run func(ctx conte
 	return _c
 }
 
-// ToggleTaskStatus provides a mock function for the type MockTaskService
-func (_mock *MockTaskService) ToggleTaskStatus(ctx context.Context, taskID string, userID string) (domain.TaskStatus, error) {
-	ret := _mock.Called(ctx, taskID, userID)
-
-	if len(ret) == 0 {
-		panic("no return value specified for ToggleTaskStatus")
+func (_mock *MockTaskService) SetTaskStatus(ctx context.Context, taskID, userID string, completed bool) (domain.TaskStatus, error) {
+	ret := _mock.Called(ctx, taskID, userID, completed)
+	if f, ok := ret.Get(0).(func(context.Context, string, string, bool) (domain.TaskStatus, error)); ok {
+		return f(ctx, taskID, userID, completed)
 	}
-
-	var r0 domain.TaskStatus
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (domain.TaskStatus, error)); ok {
-		return returnFunc(ctx, taskID, userID)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) domain.TaskStatus); ok {
-		r0 = returnFunc(ctx, taskID, userID)
-	} else {
-		r0 = ret.Get(0).(domain.TaskStatus)
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
-		r1 = returnFunc(ctx, taskID, userID)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
+	return ret.Get(0).(domain.TaskStatus), ret.Error(1)
 }
 
-// MockTaskService_ToggleTaskStatus_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ToggleTaskStatus'
-type MockTaskService_ToggleTaskStatus_Call struct {
-	*mock.Call
-}
-
-// ToggleTaskStatus is a helper method to define mock.On call
-//   - ctx
-//   - taskID
-//   - userID
-func (_e *MockTaskService_Expecter) ToggleTaskStatus(ctx interface{}, taskID interface{}, userID interface{}) *MockTaskService_ToggleTaskStatus_Call {
-	return &MockTaskService_ToggleTaskStatus_Call{Call: _e.mock.On("ToggleTaskStatus", ctx, taskID, userID)}
-}
-
-func (_c *MockTaskService_ToggleTaskStatus_Call) Run(run func(ctx context.Context, taskID string, userID string)) *MockTaskService_ToggleTaskStatus_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(context.Context), args[1].(string), args[2].(string))
-	})
-	return _c
-}
-
-func (_c *MockTaskService_ToggleTaskStatus_Call) Return(taskStatus domain.TaskStatus, err error) *MockTaskService_ToggleTaskStatus_Call {
-	_c.Call.Return(taskStatus, err)
-	return _c
-}
-
-func (_c *MockTaskService_ToggleTaskStatus_Call) RunAndReturn(run func(ctx context.Context, taskID string, userID string) (domain.TaskStatus, error)) *MockTaskService_ToggleTaskStatus_Call {
-	_c.Call.Return(run)
-	return _c
+func (_e *MockTaskService_Expecter) SetTaskStatus(ctx, taskID, userID, completed interface{}) *mock.Call {
+	return _e.mock.On("SetTaskStatus", ctx, taskID, userID, completed)
 }
 
 // Update provides a mock function for the type MockTaskService

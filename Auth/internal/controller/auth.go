@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 
 	"Classroom/Auth/internal/domain"
 	"Classroom/Auth/internal/dto"
@@ -21,6 +22,8 @@ type AuthService interface {
 	Refresh(ctx context.Context, refreshToken string) (string, error)
 	Logout(ctx context.Context, refreshToken string) error
 	GetUserInfo(ctx context.Context, userID string) (domain.User, error)
+	GetUserByEmail(ctx context.Context, email string) (domain.User, error)
+	UpdateUser(ctx context.Context, payload dto.UpdateUserDTO) (domain.User, error)
 }
 
 type authController struct {
@@ -98,7 +101,19 @@ func (c *authController) Login(ctx context.Context, req *pb.LoginRequest) (*pb.L
 		return nil, status.Error(codes.Internal, "failed to login user")
 	}
 
-	return &pb.LoginResponse{AccessToken: tokens.AccessToken, RefreshToken: tokens.RefreshToken}, nil
+	return &pb.LoginResponse{
+		AccessToken:  tokens.AccessToken,
+		RefreshToken: tokens.RefreshToken,
+		ExpiresIn:    tokens.ExpiresIn,
+		User: &pb.User{
+			UserId:      tokens.UserID,
+			Email:       tokens.Email,
+			FirstName:   tokens.FirstName,
+			LastName:    tokens.LastName,
+			IsSuperuser: tokens.IsSuperUser,
+			Role:        tokens.Role,
+		},
+	}, nil
 }
 
 func (c *authController) Refresh(ctx context.Context, req *pb.RefreshRequest) (*pb.RefreshResponse, error) {
@@ -150,5 +165,65 @@ func (c *authController) GetUserInfo(ctx context.Context, req *pb.GetUserInfoReq
 		FirstName:   user.FirstName,
 		LastName:    user.LastName,
 		IsSuperuser: user.IsSuperUser,
+		Role:        user.Role,
+	}, nil
+}
+
+func (c *authController) GetUserByEmail(ctx context.Context, req *pb.GetUserByEmailRequest) (*pb.GetUserInfoResponse, error) {
+	if err := c.validate.Var(req.Email, "required,email"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid email")
+	}
+	user, err := c.svc.GetUserByEmail(ctx, req.Email)
+	if errors.Is(err, domain.ErrUserNotFound) {
+		return nil, status.Error(codes.NotFound, "user not found")
+	}
+	if err != nil {
+		c.logger.Error("failed to get user by email", "err", err)
+		return nil, status.Error(codes.Internal, "failed to get user by email")
+	}
+
+	return &pb.GetUserInfoResponse{
+		UserId:      user.ID,
+		Email:       user.Email,
+		FirstName:   user.FirstName,
+		LastName:    user.LastName,
+		IsSuperuser: user.IsSuperUser,
+		Role:        user.Role,
+	}, nil
+}
+
+func (c *authController) UpdateUser(ctx context.Context, req *pb.UpdateUserRequest) (*pb.GetUserInfoResponse, error) {
+	payload := dto.UpdateUserDTO{ID: req.UserId, FirstName: req.FirstName, LastName: req.LastName}
+	if payload.FirstName != nil {
+		trimmed := strings.TrimSpace(*payload.FirstName)
+		payload.FirstName = &trimmed
+	}
+	if payload.LastName != nil {
+		trimmed := strings.TrimSpace(*payload.LastName)
+		payload.LastName = &trimmed
+	}
+	if payload.FirstName == nil && payload.LastName == nil {
+		return nil, status.Error(codes.InvalidArgument, "nothing to update")
+	}
+	if err := c.validate.Struct(payload); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid request: %v", err)
+	}
+
+	user, err := c.svc.UpdateUser(ctx, payload)
+	if errors.Is(err, domain.ErrUserNotFound) {
+		return nil, status.Error(codes.NotFound, "user not found")
+	}
+	if err != nil {
+		c.logger.Error("failed to update user", "err", err, "id", req.UserId)
+		return nil, status.Error(codes.Internal, "failed to update user")
+	}
+
+	return &pb.GetUserInfoResponse{
+		UserId:      user.ID,
+		Email:       user.Email,
+		FirstName:   user.FirstName,
+		LastName:    user.LastName,
+		IsSuperuser: user.IsSuperUser,
+		Role:        user.Role,
 	}, nil
 }

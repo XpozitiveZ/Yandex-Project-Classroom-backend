@@ -25,6 +25,14 @@ type CoursesService interface {
 	Enroll(ctx context.Context, courseID, userID string) (domain.Enrollment, error)
 	Expel(ctx context.Context, courseID, userID string) (domain.Enrollment, error)
 
+	ListPublic(ctx context.Context, userID string, q *string, index, limit int32) ([]domain.PublicCourse, int32, error)
+	JoinPublic(ctx context.Context, courseID, userID string) (domain.Enrollment, error)
+	Leave(ctx context.Context, courseID, userID string) (domain.Enrollment, error)
+	CreateInvite(ctx context.Context, courseID, userID string, expiresAt *time.Time, maxUses *int32) (string, error)
+	RevokeInvite(ctx context.Context, courseID, code string) error
+	JoinByCode(ctx context.Context, code, userID string) (domain.Enrollment, error)
+	HaveSharedCourse(ctx context.Context, userA, userB string) (bool, error)
+
 	IsTeacher(ctx context.Context, courseID, userID string) (bool, error)
 	IsMember(ctx context.Context, courseID, userID string) (bool, error)
 
@@ -56,6 +64,7 @@ func (c *coursesController) CreateCourse(ctx context.Context, req *pb.CreateCour
 		Title:       req.Title,
 		Description: req.Description,
 		Visibility:  req.Visibility,
+		Public:      req.Public,
 		StartTime:   timestampToTime(req.StartTime),
 		EndTime:     timestampToTime(req.EndTime),
 	}
@@ -85,12 +94,6 @@ func (c *coursesController) GetCourse(ctx context.Context, req *pb.GetCourseRequ
 	switch {
 	case errors.Is(err, domain.ErrNotFound):
 		return nil, status.Error(codes.NotFound, "course not found")
-	case errors.Is(err, domain.ErrCourseHidden):
-		return nil, status.Error(codes.NotFound, domain.ErrCourseHidden.Error())
-	case errors.Is(err, domain.ErrCourseNotStarted):
-		return nil, status.Error(codes.NotFound, domain.ErrCourseNotStarted.Error())
-	case errors.Is(err, domain.ErrCourseOver):
-		return nil, status.Error(codes.NotFound, domain.ErrCourseOver.Error())
 	case err != nil:
 		c.logger.Error("failed to get course", "error", err)
 		return nil, status.Error(codes.Internal, "failed to get course")
@@ -105,6 +108,7 @@ func (c *coursesController) UpdateCourse(ctx context.Context, req *pb.UpdateCour
 		Title:       req.Title,
 		Description: req.Description,
 		Visibility:  req.Visibility,
+		Public:      req.Public,
 		StartTime:   timestampToTime(req.StartTime),
 		EndTime:     timestampToTime(req.EndTime),
 	}
@@ -284,6 +288,113 @@ func (c *coursesController) GetCourseStudents(ctx context.Context, req *pb.GetCo
 	}, nil
 }
 
+func (c *coursesController) LeaveCourse(ctx context.Context, req *pb.LeaveCourseRequest) (*pb.LeaveCourseResponse, error) {
+	if err := c.validate.Var(req.CourseId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid course id")
+	}
+	if err := c.validate.Var(req.UserId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+
+	enrollment, err := c.svc.Leave(ctx, req.CourseId, req.UserId)
+	switch {
+	case errors.Is(err, domain.ErrNotFound):
+		return nil, status.Error(codes.NotFound, "enrollment not found")
+	case errors.Is(err, domain.ErrTeacherCannotLeave):
+		return nil, status.Error(codes.FailedPrecondition, err.Error())
+	case err != nil:
+		c.logger.Error("failed to leave course", "error", err)
+		return nil, status.Error(codes.Internal, "failed to leave course")
+	}
+
+	return &pb.LeaveCourseResponse{Enrollment: enrollmentToPb(enrollment)}, nil
+}
+
+func (c *coursesController) CreateInvite(ctx context.Context, req *pb.CreateInviteRequest) (*pb.CreateInviteResponse, error) {
+	if err := c.validate.Var(req.CourseId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid course id")
+	}
+	if err := c.validate.Var(req.UserId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+	expiresAt := timestampToTime(req.ExpiresAt)
+	if expiresAt != nil && !expiresAt.After(time.Now()) {
+		return nil, status.Error(codes.InvalidArgument, "expires_at must be in the future")
+	}
+	if req.MaxUses != nil && req.GetMaxUses() < 1 {
+		return nil, status.Error(codes.InvalidArgument, "max_uses must be positive")
+	}
+
+	code, err := c.svc.CreateInvite(ctx, req.CourseId, req.UserId, expiresAt, req.MaxUses)
+	if err != nil {
+		c.logger.Error("failed to create invite", "error", err)
+		return nil, status.Error(codes.Internal, "failed to create invite")
+	}
+
+	return &pb.CreateInviteResponse{Code: code}, nil
+}
+
+func (c *coursesController) RevokeInvite(ctx context.Context, req *pb.RevokeInviteRequest) (*pb.RevokeInviteResponse, error) {
+	if err := c.validate.Var(req.CourseId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid course id")
+	}
+	if err := c.validate.Var(req.Code, "required"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid code")
+	}
+
+	err := c.svc.RevokeInvite(ctx, req.CourseId, req.Code)
+	if errors.Is(err, domain.ErrNotFound) {
+		return nil, status.Error(codes.NotFound, "invite not found")
+	}
+	if err != nil {
+		c.logger.Error("failed to revoke invite", "error", err)
+		return nil, status.Error(codes.Internal, "failed to revoke invite")
+	}
+
+	return &pb.RevokeInviteResponse{}, nil
+}
+
+func (c *coursesController) JoinByCode(ctx context.Context, req *pb.JoinByCodeRequest) (*pb.JoinByCodeResponse, error) {
+	if err := c.validate.Var(req.Code, "required"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid code")
+	}
+	if err := c.validate.Var(req.UserId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+
+	enrollment, err := c.svc.JoinByCode(ctx, req.Code, req.UserId)
+	switch {
+	case errors.Is(err, domain.ErrNotFound):
+		return nil, status.Error(codes.NotFound, "invite not found")
+	case errors.Is(err, domain.ErrInviteExpired):
+		return nil, status.Error(codes.OutOfRange, "invite is expired")
+	case errors.Is(err, domain.ErrAlreadyMember):
+		return nil, status.Error(codes.AlreadyExists, "already a member of the course")
+	case err != nil:
+		c.logger.Error("failed to join by code", "error", err)
+		return nil, status.Error(codes.Internal, "failed to join by code")
+	}
+
+	return &pb.JoinByCodeResponse{Enrollment: enrollmentToPb(enrollment)}, nil
+}
+
+func (c *coursesController) HaveSharedCourse(ctx context.Context, req *pb.HaveSharedCourseRequest) (*pb.HaveSharedCourseResponse, error) {
+	if err := c.validate.Var(req.UserId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+	if err := c.validate.Var(req.OtherUserId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid other user id")
+	}
+
+	shared, err := c.svc.HaveSharedCourse(ctx, req.UserId, req.OtherUserId)
+	if err != nil {
+		c.logger.Error("failed to check shared course", "error", err)
+		return nil, status.Error(codes.Internal, "failed to check shared course")
+	}
+
+	return &pb.HaveSharedCourseResponse{Shared: shared}, nil
+}
+
 func courseToPb(c domain.Course) *pb.Course {
 	return &pb.Course{
 		CourseId:    c.ID,
@@ -291,6 +402,7 @@ func courseToPb(c domain.Course) *pb.Course {
 		Title:       c.Title,
 		Description: c.Description,
 		Visibility:  c.Visibility,
+		Public:      c.Public,
 		StartTime:   timeToTimestamp(c.StartTime),
 		EndTime:     timeToTimestamp(c.EndTime),
 		CreatedAt:   timestamppb.New(c.CreatedAt),
@@ -326,4 +438,53 @@ func timeToTimestamp(t *time.Time) *timestamppb.Timestamp {
 		return nil
 	}
 	return timestamppb.New(*t)
+}
+
+func (c *coursesController) ListPublicCourses(ctx context.Context, req *pb.ListPublicCoursesRequest) (*pb.ListPublicCoursesResponse, error) {
+	if err := c.validate.Var(req.UserId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+	if req.Index < 0 {
+		return nil, status.Error(codes.InvalidArgument, "invalid index")
+	}
+	limit := req.Limit
+	if limit == 0 {
+		limit = 20
+	}
+	if limit < 1 || limit > 100 {
+		return nil, status.Error(codes.InvalidArgument, "limit must be between 1 and 100")
+	}
+
+	items, total, err := c.svc.ListPublic(ctx, req.UserId, req.Q, req.Index, limit)
+	if err != nil {
+		c.logger.Error("failed to list public courses", "error", err)
+		return nil, status.Error(codes.Internal, "failed to list public courses")
+	}
+
+	res := make([]*pb.PublicCourse, len(items))
+	for i, it := range items {
+		res[i] = &pb.PublicCourse{Course: courseToPb(it.Course), IsMember: it.IsMember}
+	}
+	return &pb.ListPublicCoursesResponse{Courses: res, Total: total}, nil
+}
+
+func (c *coursesController) JoinPublicCourse(ctx context.Context, req *pb.JoinPublicCourseRequest) (*pb.JoinPublicCourseResponse, error) {
+	if err := c.validate.Var(req.CourseId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid course id")
+	}
+	if err := c.validate.Var(req.UserId, "required,uuid"); err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+
+	enrollment, err := c.svc.JoinPublic(ctx, req.CourseId, req.UserId)
+	switch {
+	case errors.Is(err, domain.ErrNotFound):
+		return nil, status.Error(codes.NotFound, "course not found")
+	case errors.Is(err, domain.ErrAlreadyMember):
+		return nil, status.Error(codes.AlreadyExists, "already a member of the course")
+	case err != nil:
+		c.logger.Error("failed to join public course", "error", err)
+		return nil, status.Error(codes.Internal, "failed to join course")
+	}
+	return &pb.JoinPublicCourseResponse{Enrollment: enrollmentToPb(enrollment)}, nil
 }

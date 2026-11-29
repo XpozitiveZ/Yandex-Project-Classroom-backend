@@ -19,8 +19,10 @@ type Course struct {
 	Title string `json:"title" example:"Основы программирования" extensions:"x-order=2"`
 	// Подробное описание курса
 	Description string `json:"description" example:"Базовый курс по алгоритмам и структурам данных" extensions:"x-order=3"`
-	// Видимость курса для студентов
+	// Курс виден ученикам. false — курс скрыт (черновик), его видит только учитель
 	Visibility bool `json:"visibility" example:"true" extensions:"x-order=4"`
+	// Курс открыт для всех: любой авторизованный пользователь видит его в каталоге и может вступить без приглашения
+	Public bool `json:"public" example:"false" extensions:"x-order=7"`
 	// Дата начала курса (опционально)
 	StartTime *time.Time `json:"start_time,omitempty" example:"2023-09-01T00:00:00Z" extensions:"x-order=5"`
 	// Дата окончания курса (опционально)
@@ -34,6 +36,7 @@ func NewCourse(pbCourse *pb.Course) Course {
 		Title:       pbCourse.GetTitle(),
 		Description: pbCourse.GetDescription(),
 		Visibility:  pbCourse.GetVisibility(),
+		Public:      pbCourse.GetPublic(),
 	}
 
 	if pbCourse.GetStartTime() != nil {
@@ -82,12 +85,14 @@ type CreateCourseRequest struct {
 	Title string `json:"title" example:"Основы программирования" extensions:"x-order=1"`
 	// Описание курса
 	Description string `json:"description" example:"Базовый курс по алгоритмам" extensions:"x-order=2"`
-	// Видимость курса
-	Visibility bool `json:"visibility" example:"true" extensions:"x-order=3"`
+	// Курс виден ученикам (по умолчанию true). false — черновик, виден только учителю
+	Visibility *bool `json:"visibility,omitempty" example:"true" extensions:"x-order=3"`
 	// Дата начала (опционально)
 	StartTime *time.Time `json:"start_time,omitempty" example:"2023-09-01T00:00:00Z" extensions:"x-order=4"`
 	// Дата окончания (опционально)
 	EndTime *time.Time `json:"end_time,omitempty" example:"2023-12-31T23:59:59Z" extensions:"x-order=5"`
+	// Курс открыт для всех (по умолчанию false)
+	Public *bool `json:"public,omitempty" example:"false" extensions:"x-order=6"`
 } // @name CreateCourseRequest
 
 func NewCreateCourseRequest(req CreateCourseRequest) *pb.CreateCourseRequest {
@@ -96,6 +101,7 @@ func NewCreateCourseRequest(req CreateCourseRequest) *pb.CreateCourseRequest {
 		Title:       req.Title,
 		Description: req.Description,
 		Visibility:  req.Visibility,
+		Public:      req.Public,
 	}
 
 	if req.StartTime != nil {
@@ -143,7 +149,7 @@ func NewGetCourseRequest(req GetCourseRequest) *pb.GetCourseRequest {
 // GetCourseResponse - информация о курсе
 // @Description Возвращает полные данные курса
 type GetCourseResponse struct {
-	Course Course `schema:"course" extensions:"x-order=0"`
+	Course Course `json:"course" extensions:"x-order=0"`
 } // @name GetCourseResponse
 
 func NewGetCourseResponse(resp *pb.GetCourseResponse) GetCourseResponse {
@@ -221,12 +227,14 @@ type UpdateCourseRequest struct {
 	Title *string `json:"title,omitempty" example:"Продвинутое программирование" extensions:"x-order=1"`
 	// Новое описание (опционально)
 	Description *string `json:"description,omitempty" example:"Расширенный курс" extensions:"x-order=2"`
-	// Новая видимость (опционально)
+	// Новая видимость для учеников (опционально). false — скрыть курс
 	Visibility *bool `json:"visibility,omitempty" example:"false" extensions:"x-order=3"`
 	// Новое время начала (опционально)
 	StartTime *time.Time `json:"start_time,omitempty" example:"2024-01-01T00:00:00Z" extensions:"x-order=4"`
 	// Новое время окончания (опционально)
 	EndTime *time.Time `json:"end_time,omitempty" example:"2024-06-30T23:59:59Z" extensions:"x-order=5"`
+	// Открыть или закрыть курс для всех (опционально)
+	Public *bool `json:"public,omitempty" example:"false" extensions:"x-order=6"`
 } // @name UpdateCourseRequest
 
 func NewUpdateCourseRequest(req UpdateCourseRequest) *pb.UpdateCourseRequest {
@@ -235,6 +243,7 @@ func NewUpdateCourseRequest(req UpdateCourseRequest) *pb.UpdateCourseRequest {
 		Title:       req.Title,
 		Description: req.Description,
 		Visibility:  req.Visibility,
+		Public:      req.Public,
 	}
 
 	if req.StartTime != nil {
@@ -295,8 +304,10 @@ func NewDeleteCourseResponse(resp *pb.DeleteCourseResponse) DeleteCourseResponse
 type EnrollUserRequest struct {
 	// ID курса
 	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
-	// ID студента
-	UserID string `json:"user_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=1"`
+	// ID студента (либо user_id, либо email)
+	UserID string `json:"user_id,omitempty" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=1"`
+	// Email студента (альтернатива user_id)
+	Email string `json:"email,omitempty" example:"student@example.com" extensions:"x-order=2"`
 } // @name EnrollUserRequest
 
 func NewEnrollUserRequest(req EnrollUserRequest) *pb.EnrollUserRequest {
@@ -427,7 +438,7 @@ func NewGetCourseStudentsRequest(req GetCourseStudentsRequest) *pb.GetCourseStud
 	return &pb.GetCourseStudentsRequest{
 		CourseId: req.CourseID,
 		Index:    req.Index,
-		Limit:    req.Index,
+		Limit:    req.Limit,
 	}
 }
 
@@ -461,3 +472,148 @@ func NewGetCourseStudentsResponse(resp *pb.GetCourseStudentsResponse) GetCourseS
 		}(),
 	}
 }
+
+// LeaveCourseRequest - запрос выхода с курса
+// @Description Текущий пользователь покидает курс
+type LeaveCourseRequest struct {
+	// ID курса
+	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	// Заполняется из токена
+	UserID string `json:"-"`
+} // @name LeaveCourseRequest
+
+// LeaveCourseResponse - результат выхода с курса
+type LeaveCourseResponse struct {
+	Enrollment Enrollment `json:"enrollment" extensions:"x-order=0"`
+} // @name LeaveCourseResponse
+
+// CreateInviteRequest - запрос создания приглашения
+// @Description Создаёт код приглашения на курс
+type CreateInviteRequest struct {
+	// ID курса
+	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	// Срок действия (необязательно)
+	ExpiresAt *time.Time `json:"expires_at,omitempty" extensions:"x-order=1"`
+	// Максимальное число использований (необязательно)
+	MaxUses *int32 `json:"max_uses,omitempty" example:"30" extensions:"x-order=2"`
+	// Заполняется из токена
+	UserID string `json:"-"`
+} // @name CreateInviteRequest
+
+func NewCreateInviteRequest(req CreateInviteRequest) *pb.CreateInviteRequest {
+	r := &pb.CreateInviteRequest{CourseId: req.CourseID, UserId: req.UserID, MaxUses: req.MaxUses}
+	if req.ExpiresAt != nil {
+		r.ExpiresAt = timestamppb.New(*req.ExpiresAt)
+	}
+	return r
+}
+
+// CreateInviteResponse - созданное приглашение
+type CreateInviteResponse struct {
+	// Код приглашения
+	Code string `json:"code" example:"a1b2c3d4e5f6a1b2c3d4e5f6" extensions:"x-order=0"`
+} // @name CreateInviteResponse
+
+// RevokeInviteRequest - запрос отзыва приглашения
+type RevokeInviteRequest struct {
+	// ID курса
+	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	// Код приглашения
+	Code string `json:"code" example:"a1b2c3d4e5f6a1b2c3d4e5f6" extensions:"x-order=1"`
+} // @name RevokeInviteRequest
+
+// RevokeInviteResponse - результат отзыва приглашения
+type RevokeInviteResponse struct{} // @name RevokeInviteResponse
+
+// JoinByCodeRequest - запрос вступления по коду
+type JoinByCodeRequest struct {
+	// Код приглашения
+	Code string `json:"code" example:"a1b2c3d4e5f6a1b2c3d4e5f6" extensions:"x-order=0"`
+	// Заполняется из токена
+	UserID string `json:"-"`
+} // @name JoinByCodeRequest
+
+// JoinByCodeResponse - результат вступления по коду
+type JoinByCodeResponse struct {
+	Enrollment Enrollment `json:"enrollment" extensions:"x-order=0"`
+} // @name JoinByCodeResponse
+
+func enrollmentFromPb(e *pb.Enrollment) Enrollment {
+	return Enrollment{
+		CourseID:   e.GetCourseId(),
+		StudentID:  e.GetStudentId(),
+		EnrolledAt: e.GetEnrolledAt().AsTime(),
+	}
+}
+
+// PublicCourse - краткие данные публичного курса
+// @Description Краткие данные курса для каталога
+type PublicCourse struct {
+	CourseID    string     `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	TeacherID   string     `json:"teacher_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=1"`
+	Title       string     `json:"title" example:"Основы программирования" extensions:"x-order=2"`
+	Description string     `json:"description" example:"Базовый курс по алгоритмам" extensions:"x-order=3"`
+	StartTime   *time.Time `json:"start_time,omitempty" extensions:"x-order=4"`
+	EndTime     *time.Time `json:"end_time,omitempty" extensions:"x-order=5"`
+	// Пользователь уже участник курса (учитель или студент)
+	IsMember bool `json:"is_member" example:"false" extensions:"x-order=6"`
+} // @name PublicCourse
+
+func newPublicCourse(c *pb.Course, isMember bool) PublicCourse {
+	course := NewCourse(c)
+	return PublicCourse{
+		CourseID:    course.CourseID,
+		TeacherID:   course.TeacherID,
+		Title:       course.Title,
+		Description: course.Description,
+		StartTime:   course.StartTime,
+		EndTime:     course.EndTime,
+		IsMember:    isMember,
+	}
+}
+
+// BriefCourse возвращает краткие данные курса для не участника.
+func BriefCourse(c Course) Course {
+	return Course{
+		CourseID:    c.CourseID,
+		TeacherID:   c.TeacherID,
+		Title:       c.Title,
+		Description: c.Description,
+		Visibility:  c.Visibility,
+		Public:      c.Public,
+		StartTime:   c.StartTime,
+		EndTime:     c.EndTime,
+	}
+}
+
+// ListPublicCoursesRequest - параметры каталога публичных курсов
+type ListPublicCoursesRequest struct {
+	// Начальный индекс страницы
+	Index int32 `schema:"index" example:"0"`
+	// Размер страницы (1-100, по умолчанию 20)
+	Limit int32 `schema:"limit" example:"20"`
+	// Поиск по подстроке в названии (опционально)
+	Q string `schema:"q"`
+	// Заполняется из токена
+	UserID string `schema:"-" swaggerignore:"true"`
+} // @name ListPublicCoursesRequest
+
+// ListPublicCoursesResponse - страница каталога публичных курсов
+type ListPublicCoursesResponse struct {
+	Courses []PublicCourse `json:"courses" extensions:"x-order=0"`
+	// Всего подходящих курсов
+	Total int32 `json:"total" example:"42" extensions:"x-order=1"`
+} // @name ListPublicCoursesResponse
+
+// JoinPublicCourseRequest - запрос вступления в публичный курс
+type JoinPublicCourseRequest struct {
+	// ID курса
+	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	// Заполняется из токена
+	UserID string `json:"-"`
+} // @name JoinPublicCourseRequest
+
+// JoinPublicCourseResponse - результат вступления в публичный курс
+type JoinPublicCourseResponse struct {
+	Enrollment Enrollment `json:"enrollment" extensions:"x-order=0"`
+} // @name JoinPublicCourseResponse

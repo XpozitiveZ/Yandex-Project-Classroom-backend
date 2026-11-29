@@ -15,4 +15,11 @@ type LoginDTO struct {
 type TokensDTO struct {
 	AccessToken  string
 	RefreshToken string
+	ExpiresIn    int32
+	UserID       string
+	Email        string
+	FirstName    string
+	LastName     string
+	IsSuperUser  bool
+	Role         string
 }

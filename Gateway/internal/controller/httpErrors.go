@@ -66,6 +66,15 @@ func AlreadyExists(w http.ResponseWriter, msgs ...string) {
 	)
 }
 
+func Gone(w http.ResponseWriter, msgs ...string) {
+	message := mergeMsgs("Gone", msgs)
+	WriteJSON(
+		w,
+		ErrorResponse{Code: http.StatusGone, Message: message},
+		http.StatusGone,
+	)
+}
+
 func NotFound(w http.ResponseWriter, msgs ...string) {
 	message := mergeMsgs("Not found", msgs)
 	WriteJSON(

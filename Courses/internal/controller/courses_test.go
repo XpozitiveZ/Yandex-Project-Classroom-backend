@@ -9,6 +9,7 @@ import (
 	"errors"
 	"log/slog"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -16,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func newController(svc *mocks.MockCoursesService) pb.CoursesServiceServer {
@@ -59,9 +61,6 @@ func TestCoursesController_GetCourse(t *testing.T) {
 		message string
 	}{
 		{name: "success"},
-		{name: "hidden course", svcErr: domain.ErrCourseHidden, wantErr: codes.NotFound, message: "course is hidden"},
-		{name: "not started", svcErr: domain.ErrCourseNotStarted, wantErr: codes.NotFound, message: "course is not started yet"},
-		{name: "already over", svcErr: domain.ErrCourseOver, wantErr: codes.NotFound, message: "course is over"},
 		{name: "missing course", svcErr: domain.ErrNotFound, wantErr: codes.NotFound, message: "course not found"},
 		{name: "storage failure", svcErr: errors.New("boom"), wantErr: codes.Internal, message: "failed to get course"},
 	}
@@ -231,4 +230,66 @@ func TestCoursesController_GetCourses(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, resp.Courses, 2)
 	assert.Equal(t, "c-1", resp.Courses[0].CourseId)
+}
+
+func TestCoursesController_JoinByCode(t *testing.T) {
+	userID := uuid.NewString()
+
+	testCases := []struct {
+		name    string
+		svcErr  error
+		wantErr codes.Code
+	}{
+		{name: "success"},
+		{name: "unknown code", svcErr: domain.ErrNotFound, wantErr: codes.NotFound},
+		{name: "expired", svcErr: domain.ErrInviteExpired, wantErr: codes.OutOfRange},
+		{name: "already member", svcErr: domain.ErrAlreadyMember, wantErr: codes.AlreadyExists},
+		{name: "storage failure", svcErr: errors.New("boom"), wantErr: codes.Internal},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := mocks.NewMockCoursesService(t)
+			svc.EXPECT().JoinByCode(mock.Anything, "code", userID).Return(domain.Enrollment{}, tc.svcErr)
+
+			_, err := newController(svc).JoinByCode(context.Background(), &pb.JoinByCodeRequest{Code: "code", UserId: userID})
+			assert.Equal(t, tc.wantErr, status.Code(err))
+		})
+	}
+}
+
+func TestCoursesController_LeaveCourse(t *testing.T) {
+	courseID, userID := uuid.NewString(), uuid.NewString()
+
+	t.Run("teacher cannot leave", func(t *testing.T) {
+		svc := mocks.NewMockCoursesService(t)
+		svc.EXPECT().Leave(mock.Anything, courseID, userID).Return(domain.Enrollment{}, domain.ErrTeacherCannotLeave)
+
+		_, err := newController(svc).LeaveCourse(context.Background(), &pb.LeaveCourseRequest{CourseId: courseID, UserId: userID})
+		assert.Equal(t, codes.FailedPrecondition, status.Code(err))
+	})
+
+	t.Run("not enrolled is not found", func(t *testing.T) {
+		svc := mocks.NewMockCoursesService(t)
+		svc.EXPECT().Leave(mock.Anything, courseID, userID).Return(domain.Enrollment{}, domain.ErrNotFound)
+
+		_, err := newController(svc).LeaveCourse(context.Background(), &pb.LeaveCourseRequest{CourseId: courseID, UserId: userID})
+		assert.Equal(t, codes.NotFound, status.Code(err))
+	})
+}
+
+func TestCoursesController_CreateInviteValidation(t *testing.T) {
+	courseID, userID := uuid.NewString(), uuid.NewString()
+	past := timestamppb.New(time.Now().Add(-time.Hour))
+	zero := int32(0)
+
+	for name, req := range map[string]*pb.CreateInviteRequest{
+		"past expiry":  {CourseId: courseID, UserId: userID, ExpiresAt: past},
+		"zero max use": {CourseId: courseID, UserId: userID, MaxUses: &zero},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := newController(mocks.NewMockCoursesService(t)).CreateInvite(context.Background(), req)
+			assert.Equal(t, codes.InvalidArgument, status.Code(err))
+		})
+	}
 }

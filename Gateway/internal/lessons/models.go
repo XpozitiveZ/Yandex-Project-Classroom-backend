@@ -149,7 +149,16 @@ type UpdateLessonResponse struct {
 } // @name UpdateLessonResponse
 
 func NewUpdateLessonResponse(resp *pb.UpdateLessonResponse) UpdateLessonResponse {
-	return UpdateLessonResponse{}
+	l := resp.GetLesson()
+	return UpdateLessonResponse{
+		Lesson: Lesson{
+			LessonID:    l.GetLessonId(),
+			CourseID:    l.GetCourseId(),
+			Title:       l.GetTitle(),
+			Description: l.GetContent(),
+			CreatedAt:   l.GetCreatedAt().AsTime(),
+		},
+	}
 }
 
 // DeleteLessonRequest - запрос удаления занятия

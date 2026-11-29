@@ -29,6 +29,7 @@ func TestTaskService_Create(t *testing.T) {
 			name: "success",
 			mockBehavior: func(repo *mocks.MockTaskRepo, pr *mocks.MockProducer, payload dto.CreateTaskDTO) {
 				repo.EXPECT().CourseExists(context.Background(), payload.CourseID).Return(true, nil)
+				repo.EXPECT().LessonCourseID(context.Background(), payload.LessonID).Return(payload.CourseID, nil)
 				repo.EXPECT().Create(context.Background(), payload).Return(domain.Task{
 					ID:       "task-id",
 					Title:    payload.Title,
@@ -40,10 +41,29 @@ func TestTaskService_Create(t *testing.T) {
 			},
 			payload: dto.CreateTaskDTO{
 				CourseID: "course-id",
+				LessonID: "lesson-id",
 				Title:    "title",
 				Content:  "content",
 			},
 			want: "task-id",
+		},
+		{
+			name: "lesson of another course",
+			mockBehavior: func(repo *mocks.MockTaskRepo, pr *mocks.MockProducer, payload dto.CreateTaskDTO) {
+				repo.EXPECT().CourseExists(context.Background(), payload.CourseID).Return(true, nil)
+				repo.EXPECT().LessonCourseID(context.Background(), payload.LessonID).Return("other-course", nil)
+			},
+			payload: dto.CreateTaskDTO{CourseID: "course-id", LessonID: "lesson-id", Title: "t", Content: "c"},
+			wantErr: domain.ErrLessonCourseMismatch,
+		},
+		{
+			name: "lesson not found",
+			mockBehavior: func(repo *mocks.MockTaskRepo, pr *mocks.MockProducer, payload dto.CreateTaskDTO) {
+				repo.EXPECT().CourseExists(context.Background(), payload.CourseID).Return(true, nil)
+				repo.EXPECT().LessonCourseID(context.Background(), payload.LessonID).Return("", domain.ErrLessonNotFound)
+			},
+			payload: dto.CreateTaskDTO{CourseID: "course-id", LessonID: "lesson-id", Title: "t", Content: "c"},
+			wantErr: domain.ErrLessonNotFound,
 		},
 	}
 
@@ -129,7 +149,7 @@ func TestTaskService_Update(t *testing.T) {
 	}
 }
 
-func TestTaskService_ToggleTaskStatus(t *testing.T) {
+func TestTaskService_SetTaskStatus(t *testing.T) {
 	type args struct {
 		TaskID, UserID string
 	}
@@ -196,7 +216,7 @@ func TestTaskService_ToggleTaskStatus(t *testing.T) {
 			statuses := mocks.NewMockStatusRepo(t)
 			tc.mockBehavior(tasks, statuses, tc.args)
 			svc := service.NewTaskService(slog.Default(), tasks, statuses, nil)
-			got, err := svc.ToggleTaskStatus(context.Background(), tc.args.TaskID, tc.args.UserID)
+			got, err := svc.SetTaskStatus(context.Background(), tc.args.TaskID, tc.args.UserID, true)
 			if tc.wantErr != nil {
 				assert.ErrorIs(t, err, tc.wantErr)
 				return
