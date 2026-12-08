@@ -7,6 +7,7 @@ import (
 
 	"Classroom/Runner/internal/domain"
 	"Classroom/Runner/internal/repo"
+	"Classroom/Runner/internal/vm"
 )
 
 type Runner struct {
@@ -25,14 +26,26 @@ type operation struct {
 }
 
 func (r *Runner) Prepare(ctx context.Context, ref domain.CheckpointRef, image string, packages []string, setup []byte) domain.Result {
+	return r.prepare(ctx, ref, image, packages, setup, false)
+}
+
+func (r *Runner) PrepareForQueue(ctx context.Context, ref domain.CheckpointRef, image string, packages []string, setup []byte) domain.Result {
+	return r.prepare(ctx, ref, image, packages, setup, true)
+}
+
+func (r *Runner) prepare(ctx context.Context, ref domain.CheckpointRef, image string, packages []string, setup []byte, managed bool) domain.Result {
 	op := operation{Runner: r, stage: "prepare"}
-	err := op.prepare(ctx, ref, image, packages, setup)
+	err := vm.WithHostLock(func() error {
+		return op.prepare(ctx, ref, image, packages, setup, managed)
+	})
 	return operationResult(err, op.stage)
 }
 
 func (r *Runner) Smoke(ctx context.Context, ref domain.CheckpointRef, image, expectCheckerFile string) domain.Result {
 	op := operation{Runner: r, stage: "prepare"}
-	err := op.smoke(ctx, ref, image, expectCheckerFile)
+	err := vm.WithHostLock(func() error {
+		return op.smoke(ctx, ref, image, expectCheckerFile)
+	})
 	return operationResult(err, op.stage)
 }
 

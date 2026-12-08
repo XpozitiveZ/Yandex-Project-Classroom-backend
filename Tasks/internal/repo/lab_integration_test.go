@@ -93,8 +93,26 @@ func TestLabQueuePostgres(t *testing.T) {
 	if version != 2 {
 		t.Fatalf("new version: %d", version)
 	}
+	checkRetention := func(wantOld bool) {
+		t.Helper()
+		states, err := labs.CheckpointStates(ctx, []domain.LabCheckpointRef{
+			{TaskID: task.ID, Version: 1}, {TaskID: task.ID, Version: 2},
+			{TaskID: task.ID, Version: 99},
+		})
+		requireLabDB(t, err)
+		keep := make(map[int32]bool)
+		for _, state := range states {
+			keep[state.Version] = state.Keep
+		}
+		old, found := keep[1]
+		if len(keep) != 2 || !found || old != wantOld || !keep[2] {
+			t.Fatalf("checkpoint retention = %+v, want v1=%t and v2=true", keep, wantOld)
+		}
+	}
+	checkRetention(true)
 	zero, scriptMax, scriptScore := int32(0), int32(10), int32(6)
 	requireLabDB(t, labs.Finish(ctx, check, domain.LabResult{Verdict: "OK", Score: &zero, MaxScore: &scriptMax}))
+	checkRetention(false)
 	requireLabDB(t, labs.Finish(ctx, check, domain.LabResult{Verdict: "OK", Score: &scriptScore, MaxScore: &scriptMax}))
 	if _, err := labs.Submit(ctx, submission); !errors.Is(err, domain.ErrConflict) {
 		t.Fatalf("submit before replacement ready: %v", err)
@@ -151,6 +169,12 @@ func TestLabQueuePostgres(t *testing.T) {
 	requireLabDB(t, err)
 	if lab.ProvisioningStatus != "error" || lab.ProvisioningStage != "setup" || lab.ProvisioningReason != "SETUP_FAILED" {
 		t.Fatalf("preparation failure: %+v", lab)
+	}
+	requireLabDB(t, tasks.Delete(ctx, task.ID))
+	states, err := labs.CheckpointStates(ctx, []domain.LabCheckpointRef{{TaskID: task.ID, Version: version}})
+	requireLabDB(t, err)
+	if len(states) != 0 {
+		t.Fatalf("deleted task still retains checkpoints: %+v", states)
 	}
 }
 

@@ -25,6 +25,7 @@ const (
 	pollInterval       = 2 * time.Second
 	rpcTimeout         = 3 * time.Second
 	renewInterval      = 10 * time.Second
+	checkpointInterval = 30 * time.Second
 	resultMessageLimit = 2048
 )
 
@@ -38,16 +39,22 @@ func ServeQueue(ctx context.Context, socket string, logger *log.Logger) error {
 	}
 	defer conn.Close()
 	queue := pb.NewRunnerQueueClient(conn)
+	var nextSweep time.Time
 	for ctx.Err() == nil {
 		call, cancel := context.WithTimeout(ctx, rpcTimeout)
 		resp, err := queue.ClaimJob(call, &pb.ClaimJobRequest{})
 		cancel()
 		if err == nil && resp.Job != nil {
 			processJob(ctx, queue, logger, resp.Job)
+			nextSweep = time.Time{}
 			continue
 		}
 		if err != nil && ctx.Err() == nil {
 			logger.Printf("claim runner job: %v", err)
+		}
+		if !time.Now().Before(nextSweep) {
+			sweepCheckpoints(ctx, queue, logger)
+			nextSweep = time.Now().Add(checkpointInterval)
 		}
 		if !waitFor(ctx, pollInterval) {
 			break
@@ -61,6 +68,7 @@ func processJob(ctx context.Context, queue pb.RunnerQueueClient, logger *log.Log
 	defer cancelLease()
 	go renewLease(leaseCtx, cancelLease, queue, logger, job.Lease)
 
+	sweepCheckpoints(ctx, queue, logger)
 	timeout := 25 * time.Minute
 	if job.AttemptId != "" {
 		timeout = time.Duration(job.TimeoutSeconds) * time.Second
@@ -124,13 +132,13 @@ func renewLease(ctx context.Context, lost context.CancelFunc, queue pb.RunnerQue
 	}
 }
 
-func executeJob(ctx context.Context, runner Runner, job *pb.RunnerJob) domain.Result {
+func executeJob(ctx context.Context, runner *service.Runner, job *pb.RunnerJob) domain.Result {
 	ref := domain.CheckpointRef{ID: job.TaskId, Version: int(job.CheckpointVersion)}
 	if !ref.Valid() || !imageName(job.Image) || (job.WorkerImage != "" && !imageName(job.WorkerImage)) {
 		return domain.Result{Verdict: domain.VerdictRE, Reason: "INFRA_ERROR", Message: "invalid Runner job configuration"}
 	}
 	if job.AttemptId == "" {
-		return runner.Prepare(ctx, ref, filepath.Join(config.ImagesDir, job.Image), job.Packages, []byte(job.SetupScript))
+		return runner.PrepareForQueue(ctx, ref, filepath.Join(config.ImagesDir, job.Image), job.Packages, []byte(job.SetupScript))
 	}
 	if job.TimeoutSeconds <= 0 {
 		return domain.Result{Verdict: domain.VerdictRE, Reason: "INFRA_ERROR", Message: "invalid attempt timeout"}

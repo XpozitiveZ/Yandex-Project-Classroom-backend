@@ -18,6 +18,31 @@ type jobTarget struct {
 	State     string `db:"state"`
 }
 
+func (r *LabRepo) CheckpointStates(ctx context.Context, refs []domain.LabCheckpointRef) ([]domain.LabCheckpointState, error) {
+	if len(refs) == 0 {
+		return nil, nil
+	}
+	candidates, err := json.Marshal(refs)
+	if err != nil {
+		return nil, err
+	}
+	var states []domain.LabCheckpointState
+	err = r.storage.SelectContext(ctx, &states, `
+		SELECT v.task_id, v.version,
+			(NOT EXISTS (
+				SELECT 1 FROM lab_versions newer
+				WHERE newer.task_id = v.task_id AND newer.version > v.version
+			) OR EXISTS (
+				SELECT 1 FROM lab_jobs j
+				WHERE j.task_id = v.task_id AND j.version = v.version
+					AND j.state IN ('queued', 'running')
+			)) AS keep
+		FROM jsonb_to_recordset($1::jsonb) AS candidate(task_id uuid, version integer)
+		JOIN lab_versions v USING (task_id, version)
+	`, string(candidates))
+	return states, err
+}
+
 func (r *LabRepo) Claim(ctx context.Context) (*domain.LabJob, error) {
 	tx, err := r.storage.BeginTxx(ctx, nil)
 	if err != nil {

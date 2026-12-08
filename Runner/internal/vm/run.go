@@ -41,12 +41,8 @@ func OpenAttempt(ctx context.Context, logger *log.Logger, internet bool) (*Run, 
 
 func open(ctx context.Context, logger *log.Logger, purpose string, internet, filter bool) (_ *Run, err error) {
 	v := libvirt{command: runCommand}
-	domains, err := v.run(ctx, "list", "--all", "--name")
-	if err != nil {
+	if err := v.requireIdle(ctx); err != nil {
 		return nil, err
-	}
-	if containsLine(domains, "worker") || containsLine(domains, "checker") {
-		return nil, errors.New("libvirt already contains a domain named worker or checker")
 	}
 	if err := os.MkdirAll(config.WorkDir, 0755); err != nil {
 		return nil, err
@@ -95,6 +91,22 @@ func open(ctx context.Context, logger *log.Logger, purpose string, internet, fil
 		}
 	}
 	return r, nil
+}
+
+// RequireIdle also catches guest domains left behind by a crashed process.
+func RequireIdle(ctx context.Context) error {
+	return (libvirt{command: runCommand}).requireIdle(ctx)
+}
+
+func (v libvirt) requireIdle(ctx context.Context) error {
+	domains, err := v.run(ctx, "list", "--all", "--name")
+	if err != nil {
+		return err
+	}
+	if containsLine(domains, "worker") || containsLine(domains, "checker") {
+		return errors.New("libvirt already contains a domain named worker or checker")
+	}
+	return nil
 }
 
 func (r *Run) Dir() string { return r.dir }

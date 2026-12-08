@@ -1,5 +1,6 @@
 # files
 *.py
+!Runner/example/check.py
 .env
 
 # dirs

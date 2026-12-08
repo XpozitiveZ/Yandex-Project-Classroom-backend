@@ -25,6 +25,7 @@ type RunnerQueue interface {
 	Renew(context.Context, domain.LabLease) error
 	Progress(context.Context, domain.LabLease, domain.LabProgress) error
 	Finish(context.Context, domain.LabLease, domain.LabResult) error
+	CheckpointStates(context.Context, []domain.LabCheckpointRef) ([]domain.LabCheckpointState, error)
 	Expire(context.Context) error
 }
 
@@ -104,6 +105,28 @@ func (c *queueController) ClaimJob(ctx context.Context, _ *pb.ClaimJobRequest) (
 		Network: job.Config.Network, WorkerImage: job.Config.WorkerImage, TimeoutSeconds: job.Config.TimeoutSeconds,
 		RepositoryUrl: job.RepositoryURL, Revision: job.Revision, EnvFile: job.EnvFile,
 	}}, nil
+}
+
+func (c *queueController) InspectCheckpoints(ctx context.Context, req *pb.InspectCheckpointsRequest) (*pb.InspectCheckpointsResponse, error) {
+	refs := make([]domain.LabCheckpointRef, 0, len(req.GetCheckpoints()))
+	for _, ref := range req.GetCheckpoints() {
+		if uuid.Validate(ref.GetTaskId()) != nil || ref.GetVersion() <= 0 {
+			return nil, status.Error(codes.InvalidArgument, "invalid checkpoint reference")
+		}
+		refs = append(refs, domain.LabCheckpointRef{TaskID: ref.GetTaskId(), Version: ref.GetVersion()})
+	}
+	states, err := c.queue.CheckpointStates(ctx, refs)
+	if err != nil {
+		return nil, c.rpcError(err)
+	}
+	response := &pb.InspectCheckpointsResponse{}
+	for _, state := range states {
+		response.Checkpoints = append(response.Checkpoints, &pb.CheckpointState{
+			Checkpoint: &pb.CheckpointRef{TaskId: state.TaskID, Version: state.Version},
+			Keep:       state.Keep,
+		})
+	}
+	return response, nil
 }
 
 func (c *queueController) RenewJob(ctx context.Context, req *pb.JobLease) (*pb.JobAcknowledgement, error) {

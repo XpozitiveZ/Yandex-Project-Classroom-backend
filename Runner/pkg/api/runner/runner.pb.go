@@ -101,6 +101,199 @@ func (x *ClaimJobResponse) GetJob() *RunnerJob {
 	return nil
 }
 
+type CheckpointRef struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaskId        string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Version       int32                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CheckpointRef) Reset() {
+	*x = CheckpointRef{}
+	mi := &file_runner_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CheckpointRef) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CheckpointRef) ProtoMessage() {}
+
+func (x *CheckpointRef) ProtoReflect() protoreflect.Message {
+	mi := &file_runner_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CheckpointRef.ProtoReflect.Descriptor instead.
+func (*CheckpointRef) Descriptor() ([]byte, []int) {
+	return file_runner_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *CheckpointRef) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *CheckpointRef) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type InspectCheckpointsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Checkpoints   []*CheckpointRef       `protobuf:"bytes,1,rep,name=checkpoints,proto3" json:"checkpoints,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InspectCheckpointsRequest) Reset() {
+	*x = InspectCheckpointsRequest{}
+	mi := &file_runner_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InspectCheckpointsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InspectCheckpointsRequest) ProtoMessage() {}
+
+func (x *InspectCheckpointsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_runner_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InspectCheckpointsRequest.ProtoReflect.Descriptor instead.
+func (*InspectCheckpointsRequest) Descriptor() ([]byte, []int) {
+	return file_runner_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *InspectCheckpointsRequest) GetCheckpoints() []*CheckpointRef {
+	if x != nil {
+		return x.Checkpoints
+	}
+	return nil
+}
+
+type CheckpointState struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Checkpoint    *CheckpointRef         `protobuf:"bytes,1,opt,name=checkpoint,proto3" json:"checkpoint,omitempty"`
+	Keep          bool                   `protobuf:"varint,2,opt,name=keep,proto3" json:"keep,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CheckpointState) Reset() {
+	*x = CheckpointState{}
+	mi := &file_runner_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CheckpointState) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CheckpointState) ProtoMessage() {}
+
+func (x *CheckpointState) ProtoReflect() protoreflect.Message {
+	mi := &file_runner_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CheckpointState.ProtoReflect.Descriptor instead.
+func (*CheckpointState) Descriptor() ([]byte, []int) {
+	return file_runner_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *CheckpointState) GetCheckpoint() *CheckpointRef {
+	if x != nil {
+		return x.Checkpoint
+	}
+	return nil
+}
+
+func (x *CheckpointState) GetKeep() bool {
+	if x != nil {
+		return x.Keep
+	}
+	return false
+}
+
+type InspectCheckpointsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Only versions known to Tasks are included.
+	Checkpoints   []*CheckpointState `protobuf:"bytes,1,rep,name=checkpoints,proto3" json:"checkpoints,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InspectCheckpointsResponse) Reset() {
+	*x = InspectCheckpointsResponse{}
+	mi := &file_runner_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InspectCheckpointsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InspectCheckpointsResponse) ProtoMessage() {}
+
+func (x *InspectCheckpointsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_runner_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InspectCheckpointsResponse.ProtoReflect.Descriptor instead.
+func (*InspectCheckpointsResponse) Descriptor() ([]byte, []int) {
+	return file_runner_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *InspectCheckpointsResponse) GetCheckpoints() []*CheckpointState {
+	if x != nil {
+		return x.Checkpoints
+	}
+	return nil
+}
+
 type JobLease struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	JobId         string                 `protobuf:"bytes,1,opt,name=job_id,json=jobId,proto3" json:"job_id,omitempty"`
@@ -111,7 +304,7 @@ type JobLease struct {
 
 func (x *JobLease) Reset() {
 	*x = JobLease{}
-	mi := &file_runner_proto_msgTypes[2]
+	mi := &file_runner_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -123,7 +316,7 @@ func (x *JobLease) String() string {
 func (*JobLease) ProtoMessage() {}
 
 func (x *JobLease) ProtoReflect() protoreflect.Message {
-	mi := &file_runner_proto_msgTypes[2]
+	mi := &file_runner_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -136,7 +329,7 @@ func (x *JobLease) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobLease.ProtoReflect.Descriptor instead.
 func (*JobLease) Descriptor() ([]byte, []int) {
-	return file_runner_proto_rawDescGZIP(), []int{2}
+	return file_runner_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *JobLease) GetJobId() string {
@@ -161,7 +354,7 @@ type JobAcknowledgement struct {
 
 func (x *JobAcknowledgement) Reset() {
 	*x = JobAcknowledgement{}
-	mi := &file_runner_proto_msgTypes[3]
+	mi := &file_runner_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -173,7 +366,7 @@ func (x *JobAcknowledgement) String() string {
 func (*JobAcknowledgement) ProtoMessage() {}
 
 func (x *JobAcknowledgement) ProtoReflect() protoreflect.Message {
-	mi := &file_runner_proto_msgTypes[3]
+	mi := &file_runner_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -186,7 +379,7 @@ func (x *JobAcknowledgement) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobAcknowledgement.ProtoReflect.Descriptor instead.
 func (*JobAcknowledgement) Descriptor() ([]byte, []int) {
-	return file_runner_proto_rawDescGZIP(), []int{3}
+	return file_runner_proto_rawDescGZIP(), []int{7}
 }
 
 type RunnerJob struct {
@@ -212,7 +405,7 @@ type RunnerJob struct {
 
 func (x *RunnerJob) Reset() {
 	*x = RunnerJob{}
-	mi := &file_runner_proto_msgTypes[4]
+	mi := &file_runner_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -224,7 +417,7 @@ func (x *RunnerJob) String() string {
 func (*RunnerJob) ProtoMessage() {}
 
 func (x *RunnerJob) ProtoReflect() protoreflect.Message {
-	mi := &file_runner_proto_msgTypes[4]
+	mi := &file_runner_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -237,7 +430,7 @@ func (x *RunnerJob) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunnerJob.ProtoReflect.Descriptor instead.
 func (*RunnerJob) Descriptor() ([]byte, []int) {
-	return file_runner_proto_rawDescGZIP(), []int{4}
+	return file_runner_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RunnerJob) GetLease() *JobLease {
@@ -351,7 +544,7 @@ type JobProgress struct {
 
 func (x *JobProgress) Reset() {
 	*x = JobProgress{}
-	mi := &file_runner_proto_msgTypes[5]
+	mi := &file_runner_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -363,7 +556,7 @@ func (x *JobProgress) String() string {
 func (*JobProgress) ProtoMessage() {}
 
 func (x *JobProgress) ProtoReflect() protoreflect.Message {
-	mi := &file_runner_proto_msgTypes[5]
+	mi := &file_runner_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -376,7 +569,7 @@ func (x *JobProgress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobProgress.ProtoReflect.Descriptor instead.
 func (*JobProgress) Descriptor() ([]byte, []int) {
-	return file_runner_proto_rawDescGZIP(), []int{5}
+	return file_runner_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *JobProgress) GetLease() *JobLease {
@@ -430,7 +623,7 @@ type JobResult struct {
 
 func (x *JobResult) Reset() {
 	*x = JobResult{}
-	mi := &file_runner_proto_msgTypes[6]
+	mi := &file_runner_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -442,7 +635,7 @@ func (x *JobResult) String() string {
 func (*JobResult) ProtoMessage() {}
 
 func (x *JobResult) ProtoReflect() protoreflect.Message {
-	mi := &file_runner_proto_msgTypes[6]
+	mi := &file_runner_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -455,7 +648,7 @@ func (x *JobResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobResult.ProtoReflect.Descriptor instead.
 func (*JobResult) Descriptor() ([]byte, []int) {
-	return file_runner_proto_rawDescGZIP(), []int{6}
+	return file_runner_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *JobResult) GetLease() *JobLease {
@@ -522,6 +715,18 @@ const file_runner_proto_rawDesc = "" +
 	"\x0fClaimJobRequest\"7\n" +
 	"\x10ClaimJobResponse\x12#\n" +
 	"\x03job\x18\x01 \x01(\v2\x11.runner.RunnerJobR\x03job\"B\n" +
+	"\rCheckpointRef\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x05R\aversion\"T\n" +
+	"\x19InspectCheckpointsRequest\x127\n" +
+	"\vcheckpoints\x18\x01 \x03(\v2\x15.runner.CheckpointRefR\vcheckpoints\"\\\n" +
+	"\x0fCheckpointState\x125\n" +
+	"\n" +
+	"checkpoint\x18\x01 \x01(\v2\x15.runner.CheckpointRefR\n" +
+	"checkpoint\x12\x12\n" +
+	"\x04keep\x18\x02 \x01(\bR\x04keep\"W\n" +
+	"\x1aInspectCheckpointsResponse\x129\n" +
+	"\vcheckpoints\x18\x01 \x03(\v2\x17.runner.CheckpointStateR\vcheckpoints\"B\n" +
 	"\bJobLease\x12\x15\n" +
 	"\x06job_id\x18\x01 \x01(\tR\x05jobId\x12\x1f\n" +
 	"\vlease_token\x18\x02 \x01(\tR\n" +
@@ -563,12 +768,13 @@ const file_runner_proto_rawDesc = "" +
 	"\x05stage\x18\b \x01(\tR\x05stageB\b\n" +
 	"\x06_scoreB\f\n" +
 	"\n" +
-	"_max_score2\x85\x02\n" +
+	"_max_score2\xe2\x02\n" +
 	"\vRunnerQueue\x12=\n" +
 	"\bClaimJob\x12\x17.runner.ClaimJobRequest\x1a\x18.runner.ClaimJobResponse\x128\n" +
 	"\bRenewJob\x12\x10.runner.JobLease\x1a\x1a.runner.JobAcknowledgement\x12A\n" +
 	"\x0eReportProgress\x12\x13.runner.JobProgress\x1a\x1a.runner.JobAcknowledgement\x12:\n" +
-	"\tFinishJob\x12\x11.runner.JobResult\x1a\x1a.runner.JobAcknowledgementB\fZ\n" +
+	"\tFinishJob\x12\x11.runner.JobResult\x1a\x1a.runner.JobAcknowledgement\x12[\n" +
+	"\x12InspectCheckpoints\x12!.runner.InspectCheckpointsRequest\x1a\".runner.InspectCheckpointsResponseB\fZ\n" +
 	"api/runnerb\x06proto3"
 
 var (
@@ -583,34 +789,43 @@ func file_runner_proto_rawDescGZIP() []byte {
 	return file_runner_proto_rawDescData
 }
 
-var file_runner_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_runner_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_runner_proto_goTypes = []any{
-	(*ClaimJobRequest)(nil),    // 0: runner.ClaimJobRequest
-	(*ClaimJobResponse)(nil),   // 1: runner.ClaimJobResponse
-	(*JobLease)(nil),           // 2: runner.JobLease
-	(*JobAcknowledgement)(nil), // 3: runner.JobAcknowledgement
-	(*RunnerJob)(nil),          // 4: runner.RunnerJob
-	(*JobProgress)(nil),        // 5: runner.JobProgress
-	(*JobResult)(nil),          // 6: runner.JobResult
+	(*ClaimJobRequest)(nil),            // 0: runner.ClaimJobRequest
+	(*ClaimJobResponse)(nil),           // 1: runner.ClaimJobResponse
+	(*CheckpointRef)(nil),              // 2: runner.CheckpointRef
+	(*InspectCheckpointsRequest)(nil),  // 3: runner.InspectCheckpointsRequest
+	(*CheckpointState)(nil),            // 4: runner.CheckpointState
+	(*InspectCheckpointsResponse)(nil), // 5: runner.InspectCheckpointsResponse
+	(*JobLease)(nil),                   // 6: runner.JobLease
+	(*JobAcknowledgement)(nil),         // 7: runner.JobAcknowledgement
+	(*RunnerJob)(nil),                  // 8: runner.RunnerJob
+	(*JobProgress)(nil),                // 9: runner.JobProgress
+	(*JobResult)(nil),                  // 10: runner.JobResult
 }
 var file_runner_proto_depIdxs = []int32{
-	4, // 0: runner.ClaimJobResponse.job:type_name -> runner.RunnerJob
-	2, // 1: runner.RunnerJob.lease:type_name -> runner.JobLease
-	2, // 2: runner.JobProgress.lease:type_name -> runner.JobLease
-	2, // 3: runner.JobResult.lease:type_name -> runner.JobLease
-	0, // 4: runner.RunnerQueue.ClaimJob:input_type -> runner.ClaimJobRequest
-	2, // 5: runner.RunnerQueue.RenewJob:input_type -> runner.JobLease
-	5, // 6: runner.RunnerQueue.ReportProgress:input_type -> runner.JobProgress
-	6, // 7: runner.RunnerQueue.FinishJob:input_type -> runner.JobResult
-	1, // 8: runner.RunnerQueue.ClaimJob:output_type -> runner.ClaimJobResponse
-	3, // 9: runner.RunnerQueue.RenewJob:output_type -> runner.JobAcknowledgement
-	3, // 10: runner.RunnerQueue.ReportProgress:output_type -> runner.JobAcknowledgement
-	3, // 11: runner.RunnerQueue.FinishJob:output_type -> runner.JobAcknowledgement
-	8, // [8:12] is the sub-list for method output_type
-	4, // [4:8] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	8,  // 0: runner.ClaimJobResponse.job:type_name -> runner.RunnerJob
+	2,  // 1: runner.InspectCheckpointsRequest.checkpoints:type_name -> runner.CheckpointRef
+	2,  // 2: runner.CheckpointState.checkpoint:type_name -> runner.CheckpointRef
+	4,  // 3: runner.InspectCheckpointsResponse.checkpoints:type_name -> runner.CheckpointState
+	6,  // 4: runner.RunnerJob.lease:type_name -> runner.JobLease
+	6,  // 5: runner.JobProgress.lease:type_name -> runner.JobLease
+	6,  // 6: runner.JobResult.lease:type_name -> runner.JobLease
+	0,  // 7: runner.RunnerQueue.ClaimJob:input_type -> runner.ClaimJobRequest
+	6,  // 8: runner.RunnerQueue.RenewJob:input_type -> runner.JobLease
+	9,  // 9: runner.RunnerQueue.ReportProgress:input_type -> runner.JobProgress
+	10, // 10: runner.RunnerQueue.FinishJob:input_type -> runner.JobResult
+	3,  // 11: runner.RunnerQueue.InspectCheckpoints:input_type -> runner.InspectCheckpointsRequest
+	1,  // 12: runner.RunnerQueue.ClaimJob:output_type -> runner.ClaimJobResponse
+	7,  // 13: runner.RunnerQueue.RenewJob:output_type -> runner.JobAcknowledgement
+	7,  // 14: runner.RunnerQueue.ReportProgress:output_type -> runner.JobAcknowledgement
+	7,  // 15: runner.RunnerQueue.FinishJob:output_type -> runner.JobAcknowledgement
+	5,  // 16: runner.RunnerQueue.InspectCheckpoints:output_type -> runner.InspectCheckpointsResponse
+	12, // [12:17] is the sub-list for method output_type
+	7,  // [7:12] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_runner_proto_init() }
@@ -618,14 +833,14 @@ func file_runner_proto_init() {
 	if File_runner_proto != nil {
 		return
 	}
-	file_runner_proto_msgTypes[6].OneofWrappers = []any{}
+	file_runner_proto_msgTypes[10].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_runner_proto_rawDesc), len(file_runner_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

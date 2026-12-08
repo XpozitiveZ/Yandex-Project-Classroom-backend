@@ -14,7 +14,7 @@ import (
 	"Classroom/Runner/internal/vm"
 )
 
-func (s *operation) prepare(ctx context.Context, ref domain.CheckpointRef, image string, packages []string, setup []byte) (err error) {
+func (s *operation) prepare(ctx context.Context, ref domain.CheckpointRef, image string, packages []string, setup []byte, managed bool) (err error) {
 	s.progress(ref, "preparing")
 	dir := repo.CheckpointDir(config.WorkDir, ref)
 	if err := repo.EnsureNewCheckpoint(dir); err != nil {
@@ -44,6 +44,11 @@ func (s *operation) prepare(ctx context.Context, ref domain.CheckpointRef, image
 	}
 	if err := os.Chmod(pending, 0755); err != nil {
 		return err
+	}
+	if managed {
+		if err := repo.MarkManaged(pending); err != nil {
+			return err
+		}
 	}
 	format, diskSize, err := r.StageImage(ctx, filepath.Join(pending, repo.BaseDiskName), image)
 	if err != nil {

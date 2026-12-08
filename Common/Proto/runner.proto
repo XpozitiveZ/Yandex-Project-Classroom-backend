@@ -9,12 +9,32 @@ service RunnerQueue {
   rpc RenewJob(JobLease) returns (JobAcknowledgement);
   rpc ReportProgress(JobProgress) returns (JobAcknowledgement);
   rpc FinishJob(JobResult) returns (JobAcknowledgement);
+  rpc InspectCheckpoints(InspectCheckpointsRequest) returns (InspectCheckpointsResponse);
 }
 
 message ClaimJobRequest {}
 
 message ClaimJobResponse {
   RunnerJob job = 1;
+}
+
+message CheckpointRef {
+  string task_id = 1;
+  int32 version = 2;
+}
+
+message InspectCheckpointsRequest {
+  repeated CheckpointRef checkpoints = 1;
+}
+
+message CheckpointState {
+  CheckpointRef checkpoint = 1;
+  bool keep = 2;
+}
+
+message InspectCheckpointsResponse {
+  // Only versions known to Tasks are included.
+  repeated CheckpointState checkpoints = 1;
 }
 
 message JobLease {

@@ -62,6 +62,16 @@ type LabLease struct {
 	Token string `db:"lease_token"`
 }
 
+type LabCheckpointRef struct {
+	TaskID  string `db:"task_id" json:"task_id"`
+	Version int32  `db:"version" json:"version"`
+}
+
+type LabCheckpointState struct {
+	LabCheckpointRef
+	Keep bool `db:"keep"`
+}
+
 type LabJob struct {
 	LabLease
 	TaskID        string `db:"task_id"`

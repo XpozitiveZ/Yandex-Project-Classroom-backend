@@ -26,7 +26,13 @@ const (
 
 func (r *Runner) RunAttempt(ctx context.Context, input domain.Attempt) domain.Result {
 	op := operation{Runner: r, stage: "prepare"}
-	revision, grade, err := op.attempt(ctx, input)
+	var revision string
+	var grade checkGrade
+	err := vm.WithHostLock(func() error {
+		var err error
+		revision, grade, err = op.attempt(ctx, input)
+		return err
+	})
 	result := operationResult(err, op.stage)
 	result.Revision = revision
 	if err == nil {

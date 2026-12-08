@@ -19,10 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	RunnerQueue_ClaimJob_FullMethodName       = "/runner.RunnerQueue/ClaimJob"
-	RunnerQueue_RenewJob_FullMethodName       = "/runner.RunnerQueue/RenewJob"
-	RunnerQueue_ReportProgress_FullMethodName = "/runner.RunnerQueue/ReportProgress"
-	RunnerQueue_FinishJob_FullMethodName      = "/runner.RunnerQueue/FinishJob"
+	RunnerQueue_ClaimJob_FullMethodName           = "/runner.RunnerQueue/ClaimJob"
+	RunnerQueue_RenewJob_FullMethodName           = "/runner.RunnerQueue/RenewJob"
+	RunnerQueue_ReportProgress_FullMethodName     = "/runner.RunnerQueue/ReportProgress"
+	RunnerQueue_FinishJob_FullMethodName          = "/runner.RunnerQueue/FinishJob"
+	RunnerQueue_InspectCheckpoints_FullMethodName = "/runner.RunnerQueue/InspectCheckpoints"
 )
 
 // RunnerQueueClient is the client API for RunnerQueue service.
@@ -33,6 +34,7 @@ type RunnerQueueClient interface {
 	RenewJob(ctx context.Context, in *JobLease, opts ...grpc.CallOption) (*JobAcknowledgement, error)
 	ReportProgress(ctx context.Context, in *JobProgress, opts ...grpc.CallOption) (*JobAcknowledgement, error)
 	FinishJob(ctx context.Context, in *JobResult, opts ...grpc.CallOption) (*JobAcknowledgement, error)
+	InspectCheckpoints(ctx context.Context, in *InspectCheckpointsRequest, opts ...grpc.CallOption) (*InspectCheckpointsResponse, error)
 }
 
 type runnerQueueClient struct {
@@ -83,6 +85,16 @@ func (c *runnerQueueClient) FinishJob(ctx context.Context, in *JobResult, opts .
 	return out, nil
 }
 
+func (c *runnerQueueClient) InspectCheckpoints(ctx context.Context, in *InspectCheckpointsRequest, opts ...grpc.CallOption) (*InspectCheckpointsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InspectCheckpointsResponse)
+	err := c.cc.Invoke(ctx, RunnerQueue_InspectCheckpoints_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RunnerQueueServer is the server API for RunnerQueue service.
 // All implementations must embed UnimplementedRunnerQueueServer
 // for forward compatibility.
@@ -91,6 +103,7 @@ type RunnerQueueServer interface {
 	RenewJob(context.Context, *JobLease) (*JobAcknowledgement, error)
 	ReportProgress(context.Context, *JobProgress) (*JobAcknowledgement, error)
 	FinishJob(context.Context, *JobResult) (*JobAcknowledgement, error)
+	InspectCheckpoints(context.Context, *InspectCheckpointsRequest) (*InspectCheckpointsResponse, error)
 	mustEmbedUnimplementedRunnerQueueServer()
 }
 
@@ -112,6 +125,9 @@ func (UnimplementedRunnerQueueServer) ReportProgress(context.Context, *JobProgre
 }
 func (UnimplementedRunnerQueueServer) FinishJob(context.Context, *JobResult) (*JobAcknowledgement, error) {
 	return nil, status.Error(codes.Unimplemented, "method FinishJob not implemented")
+}
+func (UnimplementedRunnerQueueServer) InspectCheckpoints(context.Context, *InspectCheckpointsRequest) (*InspectCheckpointsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method InspectCheckpoints not implemented")
 }
 func (UnimplementedRunnerQueueServer) mustEmbedUnimplementedRunnerQueueServer() {}
 func (UnimplementedRunnerQueueServer) testEmbeddedByValue()                     {}
@@ -206,6 +222,24 @@ func _RunnerQueue_FinishJob_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RunnerQueue_InspectCheckpoints_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(InspectCheckpointsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RunnerQueueServer).InspectCheckpoints(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RunnerQueue_InspectCheckpoints_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RunnerQueueServer).InspectCheckpoints(ctx, req.(*InspectCheckpointsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // RunnerQueue_ServiceDesc is the grpc.ServiceDesc for RunnerQueue service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -228,6 +262,10 @@ var RunnerQueue_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "FinishJob",
 			Handler:    _RunnerQueue_FinishJob_Handler,
+		},
+		{
+			MethodName: "InspectCheckpoints",
+			Handler:    _RunnerQueue_InspectCheckpoints_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
