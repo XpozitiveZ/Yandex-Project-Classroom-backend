@@ -1,0 +1,18 @@
+<domain type="kvm">
+  <name>nested-smoke</name>
+  <memory unit="MiB">128</memory>
+  <vcpu>1</vcpu>
+  <os><type arch="x86_64" machine="pc">hvm</type><boot dev="hd"/></os>
+  <devices>
+    <disk type="file" device="disk">
+      <driver name="qemu" type="raw"/>
+      <source file="/var/lib/libvirt/images/runner-smoke/boot.img"/>
+      <target dev="vda" bus="virtio"/>
+      <readonly/>
+    </disk>
+    <serial type="file">
+      <source path="/var/lib/libvirt/images/runner-smoke/serial.log"/>
+      <target port="0"/>
+    </serial>
+  </devices>
+</domain>

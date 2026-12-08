@@ -16,3 +16,6 @@ bin/
 *.ipr
 *.iws
 collect*
+
+Common/Images/*.img
+*.code-workspace

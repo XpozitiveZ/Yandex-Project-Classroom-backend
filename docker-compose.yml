@@ -137,6 +137,27 @@ services:
     networks:
       - app-network
 
+  runner:
+    profiles: [kvm]
+    build:
+      context: ./Runner
+    network_mode: host
+    stop_grace_period: 90s
+    volumes:
+      - type: bind
+        source: /run/libvirt
+        target: /run/libvirt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./Common/Images
+        target: /images
+        read_only: true
+        bind:
+          create_host_path: false
+      - /var/lib/libvirt/images/classroom-runner:/var/lib/libvirt/images/classroom-runner
+
   notifications:
     container_name: notifications
     restart: unless-stopped
