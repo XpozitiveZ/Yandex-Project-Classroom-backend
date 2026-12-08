@@ -54,7 +54,7 @@ func (s *operation) prepare(ctx context.Context, ref domain.CheckpointRef, image
 	if err := r.Overlay(ctx, workerPath, repo.BaseDiskName, format, diskSize); err != nil {
 		return err
 	}
-	worker := vm.NewWorker()
+	worker := vm.NewWorker(true)
 	if err := r.Start(ctx, &worker, workerPath, nil); err != nil {
 		return err
 	}
@@ -115,5 +115,5 @@ func (s *operation) prepare(ctx context.Context, ref domain.CheckpointRef, image
 }
 
 func (s *operation) progress(ref domain.CheckpointRef, state string) {
-	s.publish(domain.PreparationProgress{CheckpointRef: ref, ProvisioningStatus: state})
+	s.publish(domain.Progress{CheckpointRef: ref, ProvisioningStatus: state})
 }

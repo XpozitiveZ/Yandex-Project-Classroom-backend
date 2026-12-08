@@ -28,7 +28,8 @@ func NewTasksServiceClient(ctx context.Context, config *config.Config) (*TasksSe
 		opts, grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
 
-	conn, err := grpc.NewClient(fmt.Sprintf("%s:%d", address, port), opts...)
+	// Resolve the Compose service address through the system dialer.
+	conn, err := grpc.NewClient(fmt.Sprintf("passthrough:///%s:%d", address, port), opts...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to dial: %w", err)
 	}
@@ -51,7 +52,7 @@ func NewTasksServiceClient(ctx context.Context, config *config.Config) (*TasksSe
 }
 
 func (s *TasksServiceClient) CreateTask(ctx context.Context, req CreateTaskRequest) (CreateTaskResponse, error) {
-	logger.Debug(ctx, "Creating task", slog.Any("request", req))
+	logger.Debug(ctx, "Creating task", slog.String("course_id", req.CourseID))
 	ctx, cancel := context.WithTimeout(ctx, s.DefaultTimeout)
 	defer cancel()
 

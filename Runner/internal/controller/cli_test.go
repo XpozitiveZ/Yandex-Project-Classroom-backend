@@ -37,6 +37,10 @@ func (prepareRunnerStub) Smoke(context.Context, domain.CheckpointRef, string, st
 	panic("unexpected Smoke call")
 }
 
+func (prepareRunnerStub) RunAttempt(context.Context, domain.Attempt) domain.Result {
+	panic("unexpected RunAttempt call")
+}
+
 func TestCheckpointInput(t *testing.T) {
 	for _, ref := range []domain.CheckpointRef{
 		{ID: "../other", Version: 1}, {ID: "a/b", Version: 1}, {ID: "lab", Version: 0},

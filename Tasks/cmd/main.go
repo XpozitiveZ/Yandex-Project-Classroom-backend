@@ -9,6 +9,7 @@ import (
 	"Classroom/Tasks/internal/service"
 	"Classroom/Tasks/pkg/postgres"
 	"context"
+	"log"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -30,12 +31,22 @@ func main() {
 	taskRepo := repo.NewTaskRepo(postgres)
 	statusesRepo := repo.NewStatusesRepo(postgres)
 	taskService := service.NewTaskService(logger, taskRepo, statusesRepo, producer)
-	taskController := controller.NewTaskController(logger, taskService)
+	labRepo := repo.NewLabRepo(postgres)
+	imagesDir := os.Getenv("LAB_IMAGES_DIR")
+	if imagesDir == "" {
+		imagesDir = "/images"
+	}
+	taskController := controller.NewTaskController(logger, taskService, service.NewLabService(labRepo, imagesDir))
 
 	app := app.New(logger, conf, taskController)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	if socket := os.Getenv("RUNNER_QUEUE_SOCKET"); socket != "" {
+		if err := controller.StartRunnerQueue(ctx, logger, labRepo, socket); err != nil {
+			log.Fatalf("start runner queue: %v", err)
+		}
+	}
 
 	go app.Start()
 	<-ctx.Done()

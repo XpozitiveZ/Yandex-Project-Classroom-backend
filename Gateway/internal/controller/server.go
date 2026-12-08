@@ -120,6 +120,12 @@ func (s *Server) RegisterMux(mux *http.ServeMux) {
 	// Tasks handlers
 	if s.Config.Auth.Enabled && s.Config.Courses.Enabled && s.Config.Tasks.Enabled {
 		mux.HandleFunc("POST /api/tasks/create", s.IsAuthenticated(JSONHandlerWrapper[tasks.CreateTaskRequest](s.CreateTaskHandler)))
+		mux.HandleFunc("GET /api/tasks/lab", s.IsAuthenticated(QueryHandlerWrapper[tasks.GetTaskRequest](s.GetLab)))
+		mux.HandleFunc("GET /api/tasks/lab/templates", s.IsAuthenticated(s.GetLabTemplates))
+		mux.HandleFunc("GET /api/tasks/lab/attempts", s.IsAuthenticated(QueryHandlerWrapper[tasks.GetTaskRequest](s.GetLabAttempts)))
+		mux.HandleFunc("POST /api/tasks/lab/checkpoint/reset", s.IsAuthenticated(JSONHandlerWrapper[tasks.GetTaskRequest](s.ResetLabCheckpoint)))
+		mux.HandleFunc("POST /api/tasks/lab/submit", s.IsAuthenticated(JSONHandlerWrapper[tasks.SubmitLabRequest](s.SubmitLab)))
+		mux.HandleFunc("PATCH /api/tasks/task/grade", s.IsAuthenticated(JSONHandlerWrapper[tasks.GradeTaskRequest](s.GradeTask)))
 		mux.HandleFunc("GET /api/tasks/task", s.IsAuthenticated(QueryHandlerWrapper[tasks.GetTaskRequest](s.GetTaskHandler)))
 		mux.HandleFunc("GET /api/tasks/student-tasks", s.IsAuthenticated(QueryHandlerWrapper[tasks.GetTasksForStudentRequest](s.GetTasksForStudentHandler)))
 		mux.HandleFunc("GET /api/tasks/teacher-tasks", s.IsAuthenticated(QueryHandlerWrapper[tasks.GetTasksRequest](s.GetTasksForTeacherHandler)))

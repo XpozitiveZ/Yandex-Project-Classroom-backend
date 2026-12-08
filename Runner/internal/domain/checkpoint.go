@@ -13,7 +13,10 @@ func (ref CheckpointRef) Valid() bool {
 	return checkpointIDPattern.MatchString(ref.ID) && ref.Version > 0
 }
 
-type PreparationProgress struct {
+type Progress struct {
 	CheckpointRef
-	ProvisioningStatus string `json:"provisioning_status"`
+	ProvisioningStatus string `json:"provisioning_status,omitempty"`
+	Phase              string `json:"phase,omitempty"`
+	TestNumber         int    `json:"test_number,omitempty"`
+	TestTotal          int    `json:"test_total,omitempty"`
 }

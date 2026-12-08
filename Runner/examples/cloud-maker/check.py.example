@@ -1,0 +1,69 @@
+import json
+import os
+import time
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+
+BASE_URL = f"http://{os.environ['LAB_WORKER_HOST']}"
+START_FILE = os.environ["LAB_START_FILE"]
+IMAGE_PATH = "/var/lib/libvirt/images/clouds/images/resolute-server-cloudimg-amd64.img"
+IMAGE = "runner-cloud-maker"
+VM = "runner-cloud-maker"
+
+
+def emit(event, **fields):
+    print(json.dumps({"event": event, **fields}), flush=True)
+
+
+def request(method, path, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = Request(BASE_URL + path, data=data, method=method)
+    if data is not None:
+        req.add_header("Content-Type", "application/json")
+    with urlopen(req, timeout=15) as response:
+        return json.load(response)
+
+
+def wait_until_ready():
+    while True:
+        if os.path.isfile(START_FILE):
+            try:
+                request("GET", "/health")
+            except (URLError, TimeoutError):
+                pass
+            else:
+                return
+        time.sleep(1)
+
+
+def main():
+    wait_until_ready()
+    emit("ready")
+
+    emit("test", number=1, total=3)
+    request("POST", "/images", {"name": IMAGE, "path": IMAGE_PATH})
+
+    emit("test", number=2, total=3)
+    request("POST", "/vms", {"name": VM, "image": IMAGE, "cpus": 1, "ram_mb": 768})
+    while True:
+        vm = request("GET", f"/vms/{VM}")
+        if vm["state"] == "running" and vm["ip"]:
+            break
+        assert vm["state"] == "running", vm
+        time.sleep(1)
+
+    emit("test", number=3, total=3)
+    request("DELETE", f"/vms/{VM}")
+    try:
+        request("GET", f"/vms/{VM}")
+    except HTTPError as error:
+        assert error.code == 404
+    else:
+        raise AssertionError("VM still exists after deletion")
+
+    emit("result", score=4, max_score=20)
+
+
+if __name__ == "__main__":
+    main()

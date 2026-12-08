@@ -7,6 +7,7 @@ import (
 
 	"Classroom/Tasks/internal/domain"
 	"Classroom/Tasks/internal/dto"
+	"Classroom/Tasks/internal/service"
 	pb "Classroom/Tasks/pkg/api/tasks"
 
 	"github.com/go-playground/validator/v10"
@@ -30,15 +31,17 @@ type TaskService interface {
 
 type taskController struct {
 	svc      TaskService
+	labs     *service.LabService
 	logger   *slog.Logger
 	validate *validator.Validate
 	pb.UnimplementedTasksServiceServer
 }
 
-func NewTaskController(logger *slog.Logger, svc TaskService) *taskController {
+func NewTaskController(logger *slog.Logger, svc TaskService, labs *service.LabService) *taskController {
 	validate := validator.New()
 	return &taskController{
 		svc:      svc,
+		labs:     labs,
 		logger:   logger,
 		validate: validate,
 	}
@@ -54,11 +57,19 @@ func (c *taskController) CreateTask(ctx context.Context, req *pb.CreateTaskReque
 		Content:  req.Description,
 		CourseID: req.CourseId,
 		LessonID: req.LessonId,
+		Type:     req.TaskType,
+		MaxScore: req.MaxScore,
 	}
 
 	if err := c.validate.Struct(dto); err != nil {
 		c.logger.Debug("invalid request", "err", err)
 		return nil, status.Errorf(codes.InvalidArgument, "invalid request: %v", err)
+	}
+	if req.Lab != nil {
+		dto.Lab = labConfigFromProto(req.Lab)
+		if err := c.labs.ValidateConfig(dto.Lab); err != nil {
+			return nil, c.labError(err)
+		}
 	}
 
 	taskID, err := c.svc.Create(ctx, dto)
@@ -70,6 +81,9 @@ func (c *taskController) CreateTask(ctx context.Context, req *pb.CreateTaskReque
 	}
 	if errors.Is(err, domain.ErrLessonCourseMismatch) {
 		return nil, status.Error(codes.InvalidArgument, "lesson does not belong to the course")
+	}
+	if errors.Is(err, domain.ErrInvalidInput) {
+		return nil, status.Error(codes.InvalidArgument, "invalid task type, lab configuration, or maximum score")
 	}
 	if err != nil {
 		c.logger.Error("failed to create task", "err", err)
@@ -101,6 +115,8 @@ func (c *taskController) GetTask(ctx context.Context, req *pb.GetTaskRequest) (*
 			CourseId:  task.CourseID,
 			LessonId:  task.LessonID,
 			CreatedAt: timestamppb.New(task.CreatedAt),
+			TaskType:  task.Type,
+			MaxScore:  task.MaxScore,
 		},
 	}, nil
 }
@@ -129,6 +145,8 @@ func (c *taskController) GetTasks(ctx context.Context, req *pb.GetTasksRequest) 
 			CourseId:  task.CourseID,
 			LessonId:  task.LessonID,
 			CreatedAt: timestamppb.New(task.CreatedAt),
+			TaskType:  task.Type,
+			MaxScore:  task.MaxScore,
 		}
 	}
 	return &pb.GetTasksResponse{Tasks: pbTasks}, nil
@@ -136,9 +154,10 @@ func (c *taskController) GetTasks(ctx context.Context, req *pb.GetTasksRequest) 
 
 func (c *taskController) UpdateTask(ctx context.Context, req *pb.UpdateTaskRequest) (*pb.UpdateTaskResponse, error) {
 	dto := dto.UpdateTaskDTO{
-		Title:   req.Title,
-		Content: req.Content,
-		TaskID:  req.TaskId,
+		Title:    req.Title,
+		Content:  req.Content,
+		TaskID:   req.TaskId,
+		MaxScore: req.MaxScore,
 	}
 	if err := c.validate.Struct(dto); err != nil {
 		c.logger.Debug("invalid request", "err", err)
@@ -148,6 +167,12 @@ func (c *taskController) UpdateTask(ctx context.Context, req *pb.UpdateTaskReque
 	task, err := c.svc.Update(ctx, dto)
 	if errors.Is(err, domain.ErrNotFound) {
 		return nil, status.Error(codes.NotFound, "task not found")
+	}
+	if errors.Is(err, domain.ErrInvalidInput) {
+		return nil, status.Error(codes.InvalidArgument, "maximum score must be positive")
+	}
+	if errors.Is(err, domain.ErrConflict) {
+		return nil, status.Error(codes.FailedPrecondition, "maximum score is below an existing grade")
 	}
 	if err != nil {
 		c.logger.Error("failed to update task", "err", err, "id", req.TaskId)
@@ -160,7 +185,10 @@ func (c *taskController) UpdateTask(ctx context.Context, req *pb.UpdateTaskReque
 			Title:     task.Title,
 			Content:   task.Content,
 			CourseId:  task.CourseID,
+			LessonId:  task.LessonID,
 			CreatedAt: timestamppb.New(task.CreatedAt),
+			TaskType:  task.Type,
+			MaxScore:  task.MaxScore,
 		},
 	}, nil
 }
@@ -176,6 +204,9 @@ func (c *taskController) ChangeStatusTask(ctx context.Context, req *pb.ChangeSta
 	taskStatus, err := c.svc.SetTaskStatus(ctx, req.TaskId, req.StudentId, req.Completed)
 	if errors.Is(err, domain.ErrNotFound) {
 		return nil, status.Error(codes.NotFound, "task not found")
+	}
+	if errors.Is(err, domain.ErrConflict) {
+		return nil, status.Error(codes.FailedPrecondition, "completion is managed by laboratory grading")
 	}
 	if err != nil {
 		c.logger.Error("failed to update task status", "err", err, "task_id", req.TaskId, "student_id", req.StudentId)
@@ -229,6 +260,9 @@ func (c *taskController) GetTasksForStudent(ctx context.Context, req *pb.GetTask
 			Completed: task.Completed,
 			LessonId:  task.LessonID,
 			CreatedAt: timestamppb.New(task.CreatedAt),
+			TaskType:  task.Type,
+			MaxScore:  task.MaxScore,
+			Score:     task.Score,
 		}
 	}
 	return &pb.GetTasksForStudentResponse{Tasks: pbTasks}, nil
@@ -255,6 +289,8 @@ func (c *taskController) GetStudentStatuses(ctx context.Context, req *pb.GetStud
 			StudentId: status.UserID,
 			Completed: status.Completed,
 			TaskId:    status.TaskID,
+			MaxScore:  status.MaxScore,
+			Score:     status.Score,
 		}
 	}
 

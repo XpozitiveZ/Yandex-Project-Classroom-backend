@@ -15,6 +15,12 @@ service TasksService {
   rpc UpdateTask(UpdateTaskRequest)             returns (UpdateTaskResponse);         
   rpc ChangeStatusTask(ChangeStatusTaskRequest) returns (ChangeStatusTaskResponse);   
   rpc DeleteTask(DeleteTaskRequest)             returns (DeleteTaskResponse);         
+  rpc GetLab(GetLabRequest) returns (LabDetails);
+  rpc ListLabTemplates(ListLabTemplatesRequest) returns (ListLabTemplatesResponse);
+  rpc ResetLabCheckpoint(LabTaskRequest) returns (ResetLabCheckpointResponse);
+  rpc SubmitLab(SubmitLabRequest) returns (LabAttempt);
+  rpc ListLabAttempts(ListLabAttemptsRequest) returns (ListLabAttemptsResponse);
+  rpc GradeTask(GradeTaskRequest) returns (TaskStatus);
 }
 
 message Task {
@@ -24,6 +30,8 @@ message Task {
   string content = 4;                       
   google.protobuf.Timestamp created_at = 5; 
   string lesson_id = 6;
+  string task_type = 7;
+  optional int32 max_score = 8;
 }
 
 message StudentTask {
@@ -34,12 +42,17 @@ message StudentTask {
   bool completed = 5;                       
   google.protobuf.Timestamp created_at = 6; 
   string lesson_id = 7;
+  string task_type = 8;
+  optional int32 max_score = 9;
+  optional int32 score = 10;
 }
 
 message TaskStatus {
   string task_id = 1; 
   string student_id = 2; 
   bool completed = 3; 
+  optional int32 max_score = 4;
+  optional int32 score = 5;
 }
 
 message CreateTaskRequest {
@@ -47,6 +60,9 @@ message CreateTaskRequest {
   string title = 2;
   string description = 3;
   string lesson_id = 4;
+  string task_type = 5;
+  optional int32 max_score = 6;
+  LabConfig lab = 7;
 }
 
 message CreateTaskResponse {
@@ -74,6 +90,7 @@ message UpdateTaskRequest {
   optional string title = 1;
   optional string content = 2;
   string task_id = 3;
+  optional int32 max_score = 4;
 }
 
 message UpdateTaskResponse {
@@ -114,4 +131,94 @@ message GetStudentStatusesRequest {
 
 message GetStudentStatusesResponse {
   repeated TaskStatus statuses = 1;
+}
+message LabConfig {
+  string template = 1;
+  string image = 2;
+  string network = 3;
+  repeated string packages = 4;
+  string setup_script = 5;
+  string check_script = 6;
+  string worker_image = 7;
+  optional int32 timeout_seconds = 8;
+}
+
+message LabTaskRequest {
+  string task_id = 1;
+}
+
+message GetLabRequest {
+  string task_id = 1;
+  bool include_teacher_fields = 2;
+}
+
+message LabDetails {
+  string task_id = 1;
+  int32 checkpoint_version = 2;
+  LabConfig lab = 3;
+  int32 max_score = 4;
+  string provisioning_status = 5;
+  string provisioning_message = 6;
+  string provisioning_stage = 7;
+  string provisioning_reason = 8;
+}
+
+message ListLabTemplatesRequest {}
+
+message ListLabTemplatesResponse {
+  repeated LabTemplate templates = 1;
+}
+
+message LabTemplate {
+  string id = 1;
+  string title = 2;
+  repeated string images = 3;
+}
+
+message ResetLabCheckpointResponse {
+  int32 checkpoint_version = 1;
+  string provisioning_status = 2;
+}
+
+message SubmitLabRequest {
+  string task_id = 1;
+  string student_id = 2;
+  string repository_url = 3;
+  string revision = 4;
+  string env_file = 5;
+}
+
+message LabAttempt {
+  string attempt_id = 1;
+  string task_id = 2;
+  string student_id = 3;
+  int32 checkpoint_version = 4;
+  string repository_url = 5;
+  string revision = 6;
+  string status = 7;
+  string phase = 8;
+  optional int32 test_number = 9;
+  optional int32 test_total = 10;
+  string verdict = 11;
+  string reason = 12;
+  string message = 13;
+  optional int32 score = 14;
+  optional int32 max_score = 15;
+  google.protobuf.Timestamp submitted_at = 16;
+}
+
+message ListLabAttemptsRequest {
+  string task_id = 1;
+  optional string student_id = 2;
+}
+
+message ListLabAttemptsResponse {
+  repeated LabAttempt attempts = 1;
+}
+
+message GradeTaskRequest {
+  string task_id = 1;
+  string student_id = 2;
+  int32 score = 3;
+  bool completed = 4;
 }

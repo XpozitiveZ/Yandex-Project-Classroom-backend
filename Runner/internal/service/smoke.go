@@ -40,7 +40,7 @@ func (s *operation) smoke(ctx context.Context, ref domain.CheckpointRef, image, 
 	if err != nil {
 		return err
 	}
-	worker, checker := vm.NewWorker(), vm.NewChecker(false)
+	worker, checker := vm.NewWorker(true), vm.NewChecker(false)
 	s.stage = "boot"
 	if err := r.Start(ctx, &worker, filepath.Join(r.Dir(), repo.WorkerDiskName), boot); err != nil {
 		return err

@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -25,11 +26,20 @@ type Run struct {
 	domains   []string
 	pairID    string
 	bootNetID string
+	policy    *networkPolicy
 	log       *log.Logger
 	closed    bool
 }
 
 func Open(ctx context.Context, logger *log.Logger, purpose string) (_ *Run, err error) {
+	return open(ctx, logger, purpose, true, false)
+}
+
+func OpenAttempt(ctx context.Context, logger *log.Logger, internet bool) (*Run, error) {
+	return open(ctx, logger, "attempt", internet, true)
+}
+
+func open(ctx context.Context, logger *log.Logger, purpose string, internet, filter bool) (_ *Run, err error) {
 	v := libvirt{command: runCommand}
 	domains, err := v.run(ctx, "list", "--all", "--name")
 	if err != nil {
@@ -58,11 +68,31 @@ func Open(ctx context.Context, logger *log.Logger, purpose string) (_ *Run, err 
 	if err != nil {
 		return nil, err
 	}
-	if err := r.createNetwork(ctx, &r.pairID, false); err != nil {
+	var pairBridge, natBridge string
+	if filter {
+		id, err := newUUID()
+		if err != nil {
+			return nil, err
+		}
+		id = strings.ReplaceAll(id, "-", "")
+		pairBridge = "clrp" + id[:10]
+		if internet {
+			natBridge = "clrn" + id[:10]
+		}
+		r.policy = &networkPolicy{table: "classroom_attempt_" + id, pair: pairBridge, nat: natBridge}
+	}
+	if err := r.createNetwork(ctx, &r.pairID, false, pairBridge); err != nil {
 		return nil, err
 	}
-	if err := r.createNetwork(ctx, &r.bootNetID, true); err != nil {
-		return nil, err
+	if internet {
+		if err := r.createNetwork(ctx, &r.bootNetID, true, natBridge); err != nil {
+			return nil, err
+		}
+	}
+	if r.policy != nil {
+		if err := r.policy.apply(ctx, v.command); err != nil {
+			return nil, err
+		}
 	}
 	return r, nil
 }
@@ -80,6 +110,9 @@ func (r *Run) Close() error {
 		err = errors.Join(err, r.remove(ctx, "domain", r.domains[i]))
 	}
 	err = errors.Join(err, r.remove(ctx, "network", r.bootNetID), r.remove(ctx, "network", r.pairID))
+	if err == nil && r.policy != nil {
+		err = r.policy.remove(ctx, r.command)
+	}
 	if r.guests != nil {
 		r.guests.close()
 	}
@@ -94,14 +127,14 @@ func (r *Run) Close() error {
 	return nil
 }
 
-func (r *Run) createNetwork(ctx context.Context, id *string, bootstrap bool) error {
+func (r *Run) createNetwork(ctx context.Context, id *string, bootstrap bool, bridge string) error {
 	var err error
 	*id, err = newUUID()
 	if err != nil {
 		return err
 	}
 	config := filepath.Join(r.dir, *id+".xml")
-	if err := os.WriteFile(config, []byte(networkXML(*id, bootstrap)), 0600); err != nil {
+	if err := os.WriteFile(config, []byte(networkXML(*id, bootstrap, bridge)), 0600); err != nil {
 		return err
 	}
 	_, err = r.run(ctx, "net-create", config)
@@ -119,8 +152,12 @@ func (r *Run) DisconnectBootstrap(ctx context.Context, worker Machine) error {
 	return nil
 }
 
-func NewWorker() Machine {
-	return Machine{name: "worker", ip: workerIP, mac: workerMAC, bootstrapMAC: workerBootMAC, cpus: 2, memoryMiB: 1536}
+func NewWorker(internet bool) Machine {
+	worker := Machine{name: "worker", ip: workerIP, mac: workerMAC, cpus: 2, memoryMiB: 1536}
+	if internet {
+		worker.bootstrapMAC = workerBootMAC
+	}
+	return worker
 }
 
 func NewChecker(bootstrap bool) Machine {
@@ -185,6 +222,17 @@ func QuoteArgument(arg string) string {
 
 func (r *Run) Exec(ctx context.Context, machine Machine, input io.Reader, command string) (string, error) {
 	return r.guests.runInput(ctx, machine, input, command)
+}
+
+func (r *Run) Stream(ctx context.Context, machine Machine, input io.Reader, stdout, stderr io.Writer, command string) error {
+	cmd := exec.CommandContext(ctx, "ssh", r.guests.sshArgs(machine, command)...)
+	cmd.WaitDelay = 2 * time.Second
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = input, stdout, stderr
+	err := cmd.Run()
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return err
 }
 
 func (r *Run) RequireActive(ctx context.Context, machines ...Machine) error {

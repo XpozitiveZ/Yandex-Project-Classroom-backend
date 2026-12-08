@@ -124,16 +124,21 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./Tasks/config/config.yaml:/app/config/config.yaml
+      - ./Common/Images:/images:ro
+      - runner_queue:/runner-queue
     env_file:
       - .env
     environment:
       - PORT=${TASKS_PORT}
+      - RUNNER_QUEUE_SOCKET=/runner-queue/queue.sock
     command: [ "--config", "/app/config/config.yaml" ]
     depends_on:
       postgres:
         condition: service_healthy
       kafka:
         condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
     networks:
       - app-network
 
@@ -141,9 +146,17 @@ services:
     profiles: [kvm]
     build:
       context: ./Runner
+    restart: unless-stopped
+    environment:
+      - RUNNER_QUEUE_SOCKET=/runner-queue/queue.sock
+    depends_on:
+      tasks:
+        condition: service_started
     network_mode: host
+    cap_add: [NET_ADMIN]
     stop_grace_period: 90s
     volumes:
+      - runner_queue:/runner-queue:ro
       - type: bind
         source: /run/libvirt
         target: /run/libvirt
@@ -238,3 +251,4 @@ networks:
 volumes:
   postgres_data:
   redis_data:
+  runner_queue:

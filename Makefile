@@ -115,19 +115,22 @@ define do-proto
 	@command -v protoc >/dev/null 2>&1 || { echo "Не найден protoc: см. make install"; exit 1; }
 	@test -f $(PROTO_DIR)/$(2).proto || { echo "Нет $(PROTO_DIR)/$(2).proto"; exit 1; }
 	@mkdir -p $(1)/pkg
-	@protoc -I . \
-		--go_out=$(1)/pkg --go_opt=paths=source_relative \
-		--go-grpc_out=$(1)/pkg --go-grpc_opt=paths=source_relative \
+	@protoc -I $(PROTO_DIR) \
+		--go_out=$(1)/pkg --go_opt=paths=import \
+		--go-grpc_out=$(1)/pkg --go-grpc_opt=paths=import \
 		$(PROTO_DIR)/$(2).proto
 	@echo "$(1): ok"
 endef
 
-proto-gen: proto-gen-auth proto-gen-courses proto-gen-lessons proto-gen-tasks
+proto-gen: proto-gen-auth proto-gen-courses proto-gen-lessons proto-gen-tasks proto-gen-runner
 
 proto-gen-auth:    ; $(call do-proto,Auth,auth)
 proto-gen-courses: ; $(call do-proto,Courses,courses)
 proto-gen-lessons: ; $(call do-proto,Lessons,lessons)
 proto-gen-tasks:   ; $(call do-proto,Tasks,tasks)
+	$(call do-proto,Gateway,tasks)
+proto-gen-runner:  ; $(call do-proto,Tasks,runner)
+	$(call do-proto,Runner,runner)
 
 # --- миграции (DEBUG ONLY) ---
 

@@ -7,7 +7,7 @@
     ],
     "swagger": "2.0",
     "info": {
-        "description": "Gateway service for Classroom microservices. Handles authentication, routing, and request aggregation.",
+        "description": "Gateway service for Classroom microservices. Handles authentication, routing, and request aggregation. Операции с x-implementation-status: planned описывают запланированный контракт для фронтенда.",
         "title": "Classroom Gateway API",
         "contact": {},
         "version": "1.0"
@@ -386,7 +386,7 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
+                        "x-example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
                         "description": "ID пользователя",
                         "name": "user_id",
                         "in": "query",
@@ -457,7 +457,7 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "\"44e7f029-82cc-46f5-83e8-34b7d056ce32\"",
+                        "x-example": "\"44e7f029-82cc-46f5-83e8-34b7d056ce32\"",
                         "description": "ID курса",
                         "name": "course_id",
                         "in": "query",
@@ -1051,7 +1051,7 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "\"a3d8e9b0-5c1f-4e9d-8c1a-2b3c4d5e6f7a\"",
+                        "x-example": "\"a3d8e9b0-5c1f-4e9d-8c1a-2b3c4d5e6f7a\"",
                         "description": "ID курса",
                         "name": "course_id",
                         "in": "query",
@@ -1654,7 +1654,7 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "\"94f9a22f-3a83-4591-a988-7aa3f0ec6eb0\"",
+                        "x-example": "\"94f9a22f-3a83-4591-a988-7aa3f0ec6eb0\"",
                         "description": "ID урока",
                         "name": "lesson_id",
                         "in": "query",
@@ -1875,7 +1875,7 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "\"6994aefe-6815-476b-bdc0-2ae5c4d0c18e\"",
+                        "x-example": "\"6994aefe-6815-476b-bdc0-2ae5c4d0c18e\"",
                         "description": "ID курса",
                         "name": "course_id",
                         "in": "query",
@@ -1955,7 +1955,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Преподаватель курса создаёт задание в уроке этого курса. Передайте `task_type: \"text\"` для задания с текстовым ответом. По умолчанию используется `checkbox`.\nПоле `description` содержит условие задания. Тип задаётся при создании. В ответе `201` приходит `task_id`.\nДля лабораторной передайте `task_type: \"lab\"` и объект `lab`. Шаблон и список допустимых образов выдаёт `GET /api/tasks/lab/templates`. Прочитайте выбранные .py и .sh как текст и передайте их в `check_script` и `setup_script`.\nПример лабораторной — `{\"course_id\":\"44e7f029-82cc-46f5-83e8-34b7d056ce32\",\"lesson_id\":\"d277084b-e1f6-4670-825b-53951d20b5d3\",\"title\":\"Cloud Maker\",\"description\":\"Запустите ВМ\",\"task_type\":\"lab\",\"lab\":{\"template\":\"virtual-machines\",\"image\":\"ubuntu-26.04-cloud.img\",\"packages\":[\"qemu-utils\"],\"check_script\":\"import sys\\nsys.exit(0)\\n\",\"network\":\"isolated\"}}`.\nПример тела запроса — `{\"course_id\":\"44e7f029-82cc-46f5-83e8-34b7d056ce32\",\"lesson_id\":\"d277084b-e1f6-4670-825b-53951d20b5d3\",\"title\":\"Краткий пересказ\",\"description\":\"Перескажите основную мысль текста своими словами\",\"task_type\":\"text\"}`.",
+                "description": "Преподаватель курса создаёт задание в уроке этого курса. Тип task_type задаётся при создании. По умолчанию используется checkbox. Поддержка текстового ответа text запланирована.\nДля лабораторной передайте task_type=\"lab\", объект lab и max_score. Каталог шаблонов и образов выдаёт GET /api/tasks/lab/templates. Передайте содержимое .py и .sh как текст в check_script и setup_script. Tasks ставит подготовку версии 1 в очередь. Ответ 201 возвращает task_id. Статус подготовки доступен через GET /api/tasks/lab.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2030,7 +2030,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Преподаватель курса видит оба скрипта. Записанный студент видит шаблон, образ, пакеты, профиль сети и версию контрольной точки.",
+                "description": "Возвращает конфигурацию задания и состояние подготовки текущей версии. Поля check_script, setup_script и поля диагностики provisioning_stage, provisioning_reason и provisioning_message доступны преподавателю курса. Сдача доступна при provisioning_status=ready.",
                 "produces": [
                     "application/json"
                 ],
@@ -2051,9 +2051,24 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "Настройки и состояние стенда",
                         "schema": {
                             "$ref": "#/definitions/LabDetails"
+                        },
+                        "examples": {
+                            "application/json": {
+                                "template": "virtual-machines",
+                                "image": "resolute-server-cloudimg-amd64.img",
+                                "network": "nat",
+                                "packages": [
+                                    "make"
+                                ],
+                                "worker_image": "resolute-server-cloudimg-amd64.img",
+                                "timeout_seconds": 900,
+                                "checkpoint_version": 1,
+                                "provisioning_status": "ready",
+                                "max_score": 20
+                            }
                         }
                     },
                     "400": {
@@ -2102,7 +2117,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Преподаватель видит все попытки по заданию, студент — свои. Новые попытки идут первыми. queued — в очереди, running — проверяется, passed — прошла проверку, failed — проверка выявила ошибку решения, error — техническая ошибка.",
+                "description": "Возвращает историю попыток. Для индикатора прогресса используйте status, phase и test_number/test_total. Итоговый код verdict принимает OK, RE или TL. Баллы за попытку находятся в score и max_score. Итоговые баллы за задание и отметку completed можно получить через GET /api/tasks/student-tasks.",
                 "produces": [
                     "application/json"
                 ],
@@ -2123,9 +2138,65 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "История попыток",
                         "schema": {
                             "$ref": "#/definitions/LabAttemptsResponse"
+                        },
+                        "examples": {
+                            "application/json": {
+                                "attempts": [
+                                    {
+                                        "attempt_id": "576bca4d-26a6-42bb-9baa-7e7634dfe494",
+                                        "task_id": "5a430d16-851d-45a9-b55b-15838785adea",
+                                        "student_id": "21dad0c3-dcea-4c19-b501-fb2fe888f683",
+                                        "checkpoint_version": 1,
+                                        "repository_url": "https://github.com/XpozitiveZ/clouds-vms",
+                                        "submitted_at": "2026-12-08T10:12:00Z",
+                                        "status": "running",
+                                        "revision": "24caaef4f317ade0e44f4a14c0d0d5d0da983363",
+                                        "phase": "checking",
+                                        "test_number": 2,
+                                        "test_total": 3
+                                    },
+                                    {
+                                        "attempt_id": "576bca4d-26a6-42bb-9baa-7e7634dfe493",
+                                        "task_id": "5a430d16-851d-45a9-b55b-15838785adea",
+                                        "student_id": "21dad0c3-dcea-4c19-b501-fb2fe888f683",
+                                        "checkpoint_version": 1,
+                                        "repository_url": "https://github.com/XpozitiveZ/clouds-vms",
+                                        "submitted_at": "2026-12-08T10:08:00Z",
+                                        "status": "passed",
+                                        "revision": "24caaef4f317ade0e44f4a14c0d0d5d0da983363",
+                                        "verdict": "OK",
+                                        "score": 0,
+                                        "max_score": 20
+                                    },
+                                    {
+                                        "attempt_id": "576bca4d-26a6-42bb-9baa-7e7634dfe492",
+                                        "task_id": "5a430d16-851d-45a9-b55b-15838785adea",
+                                        "student_id": "21dad0c3-dcea-4c19-b501-fb2fe888f683",
+                                        "checkpoint_version": 1,
+                                        "repository_url": "https://github.com/XpozitiveZ/clouds-vms",
+                                        "submitted_at": "2026-12-08T10:04:00Z",
+                                        "status": "failed",
+                                        "revision": "24caaef4f317ade0e44f4a14c0d0d5d0da983363",
+                                        "verdict": "RE",
+                                        "reason": "START_FAILED"
+                                    },
+                                    {
+                                        "attempt_id": "576bca4d-26a6-42bb-9baa-7e7634dfe491",
+                                        "task_id": "5a430d16-851d-45a9-b55b-15838785adea",
+                                        "student_id": "21dad0c3-dcea-4c19-b501-fb2fe888f683",
+                                        "checkpoint_version": 1,
+                                        "repository_url": "https://github.com/XpozitiveZ/clouds-vms",
+                                        "submitted_at": "2026-12-08T10:00:00Z",
+                                        "status": "failed",
+                                        "revision": "24caaef4f317ade0e44f4a14c0d0d5d0da983363",
+                                        "verdict": "TL",
+                                        "reason": "TIME_LIMIT"
+                                    }
+                                ]
+                            }
                         }
                     },
                     "400": {
@@ -2174,7 +2245,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Преподаватель курса увеличивает версию контрольной точки. При следующей сдаче runner заново подготавливает пакеты из исходного образа. Уже принятые попытки используют свою версию.",
+                "description": "Преподаватель ставит подготовку следующей версии стенда в очередь. В ответе приходят checkpoint_version и provisioning_status новой версии. Текущие попытки сохраняют свою версию. Новые сдачи доступны после перехода новой версии в ready.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2199,9 +2270,15 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "Подготовка новой версии поставлена в очередь",
                         "schema": {
                             "$ref": "#/definitions/ResetLabCheckpointResponse"
+                        },
+                        "examples": {
+                            "application/json": {
+                                "checkpoint_version": 2,
+                                "provisioning_status": "preparing"
+                            }
                         }
                     },
                     "400": {
@@ -2250,7 +2327,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Записанный студент передаёт URL публичного репозитория GitHub и при необходимости содержимое .env. В репозитории должна быть цель make start. Попытка создаётся в очереди. Состояние доступно в GET /api/tasks/lab/attempts.\nПример запроса — `{\"task_id\":\"5a430d16-851d-45a9-b55b-15838785adea\",\"repository_url\":\"https://github.com/student/cloud-maker\",\"env_file\":\"PORT=8080\\n\"}`.",
+                "description": "Студент отправляет URL публичного репозитория GitHub и при необходимости SHA коммита и содержимое .env. В корне репозитория требуется Makefile с целью make start. Ответ 202 означает, что попытка поставлена в очередь. Состояние попытки доступно через GET /api/tasks/lab/attempts.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2275,9 +2352,20 @@
                 ],
                 "responses": {
                     "202": {
-                        "description": "Accepted",
+                        "description": "Попытка принята в очередь",
                         "schema": {
                             "$ref": "#/definitions/LabAttempt"
+                        },
+                        "examples": {
+                            "application/json": {
+                                "attempt_id": "576bca4d-26a6-42bb-9baa-7e7634dfe491",
+                                "task_id": "5a430d16-851d-45a9-b55b-15838785adea",
+                                "student_id": "21dad0c3-dcea-4c19-b501-fb2fe888f683",
+                                "checkpoint_version": 1,
+                                "repository_url": "https://github.com/XpozitiveZ/clouds-vms",
+                                "submitted_at": "2026-12-08T10:00:00Z",
+                                "status": "queued"
+                            }
                         }
                     },
                     "400": {
@@ -2305,7 +2393,7 @@
                         }
                     },
                     "409": {
-                        "description": "У студента уже есть попытка в очереди или на проверке",
+                        "description": "Текущая версия стенда ещё готовится, подготовка завершилась ошибкой или у студента уже есть активная попытка по заданию.",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -2332,7 +2420,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает шаблон Virtual Machines и имена доступных заранее установленных образов из Common/Images. Если образы ещё не добавлены, поле images содержит пустой массив.",
+                "description": "Возвращает доступные шаблоны, включая Virtual Machines, и каталог базовых образов из Common/Images. Покажите images при выборе image. Дополнительный worker_image задаётся отдельно и использует файлы среды Runner.",
                 "produces": [
                     "application/json"
                 ],
@@ -2376,7 +2464,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Преподаватель курса получает по одной записи в `statuses` для каждого записанного студента. У несданного текстового задания поля `answer_text`, `submission_status` и `submission_version` отсутствуют.\nЕсли `submission_status` равен `submitted`, покажите `answer_text` и действия «Принять» и «Вернуть на доработку». Для проверки передайте `task_id` из запроса и `student_id` и `submission_version` из выбранной записи в `PATCH /api/tasks/task/review`.",
+                "description": "Преподаватель курса получает по одной записи в `statuses` для каждого записанного студента. У несданного текстового задания поля `answer_text`, `submission_status` и `submission_version` отсутствуют.\nЕсли `submission_status` равен `submitted`, покажите `answer_text` и действия «Принять» и «Вернуть на доработку». Для проверки передайте `task_id` из запроса и `student_id` и `submission_version` из выбранной записи в `PATCH /api/tasks/task/review`.\nДля lab доступны сведения о стенде через GET /api/tasks/lab и о попытках через GET /api/tasks/lab/attempts. Итоговые данные студента находятся в completed, score и max_score.",
                 "produces": [
                     "application/json"
                 ],
@@ -2388,7 +2476,7 @@
                     {
                         "type": "string",
                         "format": "uuid",
-                        "example": "5a430d16-851d-45a9-b55b-15838785adea",
+                        "x-example": "5a430d16-851d-45a9-b55b-15838785adea",
                         "description": "ID задания",
                         "name": "task_id",
                         "in": "query",
@@ -2448,7 +2536,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает задания и собственные ответы текущего студента. Используйте `task_type` для выбора интерфейса. Для `checkbox` показывайте отметку выполнения и меняйте её через `PATCH /api/tasks/task/changestatus`.\nДля `text` ориентируйтесь на `submission_status`.\n- Поле отсутствует — «Не сдано». Покажите поле ответа и кнопку «Сдать».\n- `submitted` — «Сдано, на проверке». Покажите отправленный `answer_text`.\n- `returned` — «На доработке». Покажите предыдущий `answer_text` и разрешите повторную сдачу.\n- `accepted` — «Принято». Поле `completed` равно `true`.\nДля `lab` откройте настройки через `GET /api/tasks/lab` и прогресс через `GET /api/tasks/lab/attempts`. Поле `completed` становится `true` после успешной проверки хотя бы одной попытки.",
+                "description": "Возвращает задания и собственные ответы текущего студента. Используйте `task_type` для выбора интерфейса. Для `checkbox` показывайте отметку выполнения и меняйте её через `PATCH /api/tasks/task/changestatus`.\nДля `text` ориентируйтесь на `submission_status`.\n- Поле отсутствует — «Не сдано». Покажите поле ответа и кнопку «Сдать».\n- `submitted` — «Сдано, на проверке». Покажите отправленный `answer_text`.\n- `returned` — «На доработке». Покажите предыдущий `answer_text` и разрешите повторную сдачу.\n- `accepted` — «Принято». Поле `completed` равно `true`.\nДля lab доступны сведения о стенде через GET /api/tasks/lab и о попытках через GET /api/tasks/lab/attempts. Итоговые данные студента находятся в completed, score и max_score.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2462,7 +2550,7 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
+                        "x-example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
                         "description": "Идентификатор курса",
                         "name": "course_id",
                         "in": "query",
@@ -2470,7 +2558,7 @@
                     },
                     {
                         "type": "string",
-                        "example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
+                        "x-example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
                         "description": "Фильтр по уроку",
                         "name": "lesson_id",
                         "in": "query"
@@ -2541,7 +2629,7 @@
                     {
                         "type": "string",
                         "format": "uuid",
-                        "example": "5a430d16-851d-45a9-b55b-15838785adea",
+                        "x-example": "5a430d16-851d-45a9-b55b-15838785adea",
                         "description": "ID задания",
                         "name": "task_id",
                         "in": "query",
@@ -2655,7 +2743,7 @@
                         }
                     },
                     "409": {
-                        "description": "Задание требует текстового ответа",
+                        "description": "Действие доступно для заданий типа checkbox",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -2750,6 +2838,96 @@
                 }
             }
         },
+        "/tasks/task/grade": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Преподаватель курса задаёт балл и отметку completed для конкретного студента. student_id доступен в GET /api/tasks/student-statuses. Балл 0 сохраняется как выставленный. Для лабораторной ручная оценка имеет приоритет над автоматической. Автоматический балл рассчитывается из доли score / max_score проверяющего скрипта по текущей шкале задания. Tasks округляет результат до ближайшего целого и сохраняет лучший автоматический балл.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tasks"
+                ],
+                "summary": "Выставить балл студенту",
+                "operationId": "gradeTask",
+                "parameters": [
+                    {
+                        "description": "Данные оценки",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/GradeTaskRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Оценка студента обновлена",
+                        "schema": {
+                            "$ref": "#/definitions/TaskStatus"
+                        },
+                        "examples": {
+                            "application/json": {
+                                "student_id": "21dad0c3-dcea-4c19-b501-fb2fe888f683",
+                                "score": 13,
+                                "max_score": 20,
+                                "completed": true
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректный запрос или балл вне допустимого диапазона",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Действие доступно преподавателю курса",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Задание или студент не найден",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "У задания не задан максимальный балл",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервиса",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/tasks/task/review": {
             "patch": {
                 "security": [
@@ -2829,7 +3007,8 @@
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     }
-                }
+                },
+                "x-implementation-status": "planned"
             }
         },
         "/tasks/task/submit": {
@@ -2911,7 +3090,8 @@
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     }
-                }
+                },
+                "x-implementation-status": "planned"
             }
         },
         "/tasks/task/update": {
@@ -2921,7 +3101,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Обновляет информацию о задаче",
+                "description": "Обновляет информацию о задании. Чтобы изменить максимальный балл, передайте max_score. Система отклоняет изменение, если оно сделает уже выставленную оценку недопустимой.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2985,6 +3165,12 @@
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
+                    },
+                    "409": {
+                        "description": "Новый максимум ниже уже выставленного балла",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
                     }
                 }
             }
@@ -3010,7 +3196,7 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
+                        "x-example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
                         "description": "Идентификатор курса",
                         "name": "course_id",
                         "in": "query",
@@ -3018,7 +3204,7 @@
                     },
                     {
                         "type": "string",
-                        "example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
+                        "x-example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
                         "description": "Фильтр по уроку",
                         "name": "lesson_id",
                         "in": "query"
@@ -3573,6 +3759,30 @@
                         "lab"
                     ],
                     "example": "lab"
+                },
+                "max_score": {
+                    "description": "Максимальный балл задания. Для лабораторной обязателен при создании.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 20
+                }
+            },
+            "example": {
+                "course_id": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
+                "lesson_id": "d277084b-e1f6-4670-825b-53951d20b5d3",
+                "title": "Проверка HTTP-сервиса",
+                "description": "Запустите HTTP-сервис с маршрутом /health на порту 80.",
+                "task_type": "lab",
+                "max_score": 20,
+                "lab": {
+                    "template": "virtual-machines",
+                    "image": "resolute-server-cloudimg-amd64.img",
+                    "network": "isolated",
+                    "packages": [
+                        "make"
+                    ],
+                    "timeout_seconds": 900,
+                    "check_script": "import json, os, time\nfrom urllib.error import URLError\nfrom urllib.request import urlopen\n\nurl = 'http://' + os.environ['LAB_WORKER_HOST'] + '/health'\nwhile True:\n    if os.path.isfile(os.environ['LAB_START_FILE']):\n        try:\n            with urlopen(url, timeout=2) as response:\n                if response.status == 200:\n                    break\n        except (URLError, TimeoutError):\n            pass\n    time.sleep(1)\nprint(json.dumps({'event': 'ready'}), flush=True)\nprint(json.dumps({'event': 'test', 'number': 1, 'total': 1}), flush=True)\nwith urlopen(url, timeout=5) as response:\n    assert response.status == 200\nprint(json.dumps({'event': 'result', 'score': 20, 'max_score': 20}), flush=True)\n"
                 }
             }
         },
@@ -3882,6 +4092,38 @@
                 }
             }
         },
+        "GradeTaskRequest": {
+            "type": "object",
+            "required": [
+                "task_id",
+                "student_id",
+                "score",
+                "completed"
+            ],
+            "properties": {
+                "task_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "5a430d16-851d-45a9-b55b-15838785adea"
+                },
+                "student_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "21dad0c3-dcea-4c19-b501-fb2fe888f683"
+                },
+                "score": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Итоговый балл студента от 0 до max_score включительно.",
+                    "example": 13
+                },
+                "completed": {
+                    "type": "boolean",
+                    "description": "Значение отметки выполнения, которое выставляет преподаватель.",
+                    "example": true
+                }
+            }
+        },
         "JoinByCodeRequest": {
             "type": "object",
             "properties": {
@@ -3939,16 +4181,23 @@
                 },
                 "checkpoint_version": {
                     "type": "integer",
-                    "example": 1
+                    "example": 1,
+                    "description": "Версия стенда, закреплённая за попыткой при её создании.",
+                    "minimum": 1
                 },
                 "message": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Диагностика, если доступна преподавателю. Для текста статуса используйте verdict и reason."
                 },
                 "repository_url": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "https://github.com/XpozitiveZ/clouds-vms"
                 },
                 "revision": {
-                    "type": "string"
+                    "description": "Полный SHA коммита, закреплённый за попыткой, если он задан или уже определён.",
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$",
+                    "example": "24caaef4f317ade0e44f4a14c0d0d5d0da983363"
                 },
                 "status": {
                     "type": "string",
@@ -3959,20 +4208,81 @@
                         "failed",
                         "error"
                     ],
-                    "example": "queued"
+                    "example": "queued",
+                    "description": "Состояние попытки. queued — в очереди, running — выполняется, passed — завершена с OK. Для failed и error используйте итоговый verdict и, при наличии, reason."
                 },
                 "student_id": {
                     "type": "string",
                     "format": "uuid"
                 },
                 "submitted_at": {
-                    "type": "string"
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2026-12-08T10:00:00Z"
                 },
                 "task_id": {
                     "type": "string",
                     "format": "uuid"
+                },
+                "phase": {
+                    "description": "Текущая фаза Runner. loading — загрузка задания, starting — запуск задания, checking — проверка. Поле используется при status=running.",
+                    "type": "string",
+                    "enum": [
+                        "loading",
+                        "starting",
+                        "checking"
+                    ],
+                    "example": "checking"
+                },
+                "test_number": {
+                    "description": "Номер текущего теста с единицы. Появляется после первого события о тесте.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 2
+                },
+                "test_total": {
+                    "description": "Общее количество тестов. Передаётся вместе с test_number.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 3
+                },
+                "verdict": {
+                    "description": "Итоговый код. OK — проверка завершилась и рассчитаны баллы, в том числе 0. RE — ошибка выполнения, TL — превышен лимит времени.",
+                    "type": "string",
+                    "enum": [
+                        "OK",
+                        "RE",
+                        "TL"
+                    ],
+                    "example": "OK"
+                },
+                "reason": {
+                    "description": "Код причины для RE или TL. START_FAILED означает ошибку запуска решения через make start, а TIME_LIMIT — превышение лимита времени. Другие коды Runner: FETCH_FAILED, CHECKER_ERROR, INFRA_ERROR, CLEANUP_FAILED, INTERRUPTED.",
+                    "type": "string",
+                    "example": "START_FAILED"
+                },
+                "score": {
+                    "description": "Балл, полученный от проверяющего скрипта. Передаётся с verdict=OK.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "example": 0
+                },
+                "max_score": {
+                    "description": "Максимальный балл проверяющего скрипта. Передаётся вместе с score.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 20
                 }
-            }
+            },
+            "required": [
+                "attempt_id",
+                "checkpoint_version",
+                "repository_url",
+                "status",
+                "student_id",
+                "submitted_at",
+                "task_id"
+            ]
         },
         "LabAttemptsResponse": {
             "type": "object",
@@ -3983,7 +4293,10 @@
                         "$ref": "#/definitions/LabAttempt"
                     }
                 }
-            }
+            },
+            "required": [
+                "attempts"
+            ]
         },
         "LabConfig": {
             "type": "object",
@@ -3994,16 +4307,18 @@
             ],
             "properties": {
                 "check_script": {
-                    "description": "Содержимое файла .py для проверки решения. До 64 КиБ.",
-                    "type": "string"
+                    "description": "Содержимое check.py в UTF-8, до 64 КиБ. Runner передаёт LAB_WORKER_HOST=worker и LAB_START_FILE. Скрипт передаёт JSON-события ready, test и result в stdout.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 65536
                 },
                 "image": {
-                    "description": "Имя файла из каталога GET /api/tasks/lab/templates.",
+                    "description": "Имя базового образа для worker и checker из GET /api/tasks/lab/templates.",
                     "type": "string",
-                    "example": "ubuntu-26.04-cloud.img"
+                    "example": "resolute-server-cloudimg-amd64.img"
                 },
                 "network": {
-                    "description": "isolated даёт связь с проверочной ВМ. nat включает исходящий доступ при поддержке стендом.",
+                    "description": "isolated разрешает связь worker и checker. nat добавляет исходящий доступ IPv4. Runner загружает код с GitHub до запуска решения при обоих профилях.",
                     "type": "string",
                     "default": "isolated",
                     "enum": [
@@ -4015,17 +4330,20 @@
                     "description": "Имена пакетов APT для контрольной точки. Допускается до 50 пакетов.",
                     "type": "array",
                     "items": {
-                        "type": "string"
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9+.-]*(:[a-z0-9]+)?$"
                     },
                     "example": [
                         "make",
                         "git",
                         "python3"
-                    ]
+                    ],
+                    "maxItems": 50
                 },
                 "setup_script": {
-                    "description": "Содержимое файла .sh для предустановки после запуска ВМ. До 64 КиБ.",
-                    "type": "string"
+                    "description": "Содержимое setup.sh в UTF-8, до 64 КиБ. Runner запускает файл через sudo при подготовке checker.",
+                    "type": "string",
+                    "maxLength": 65536
                 },
                 "template": {
                     "type": "string",
@@ -4033,6 +4351,18 @@
                         "virtual-machines"
                     ],
                     "example": "virtual-machines"
+                },
+                "worker_image": {
+                    "description": "Имя файла дополнительного образа для решения в каталоге Runner /var/lib/libvirt/images/clouds/images. Он предоставляется внутри worker.",
+                    "type": "string",
+                    "example": "resolute-server-cloudimg-amd64.img"
+                },
+                "timeout_seconds": {
+                    "description": "Общий лимит попытки в секундах. При превышении возвращается TL.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 900,
+                    "example": 900
                 }
             }
         },
@@ -4045,13 +4375,17 @@
                 },
                 "checkpoint_version": {
                     "type": "integer",
-                    "example": 1
+                    "example": 1,
+                    "minimum": 1
                 },
                 "image": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "resolute-server-cloudimg-amd64.img"
                 },
                 "network": {
+                    "description": "isolated разрешает связь worker и checker. nat добавляет исходящий доступ IPv4. Runner загружает код с GitHub до запуска решения при обоих профилях.",
                     "type": "string",
+                    "default": "isolated",
                     "enum": [
                         "isolated",
                         "nat"
@@ -4072,8 +4406,65 @@
                     "enum": [
                         "virtual-machines"
                     ]
+                },
+                "worker_image": {
+                    "description": "Имя файла дополнительного образа для решения в каталоге Runner /var/lib/libvirt/images/clouds/images. Он предоставляется внутри worker.",
+                    "type": "string",
+                    "example": "resolute-server-cloudimg-amd64.img"
+                },
+                "timeout_seconds": {
+                    "description": "Общий лимит попытки в секундах. При превышении возвращается TL.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 900,
+                    "example": 900
+                },
+                "max_score": {
+                    "description": "Максимальный балл задания. Для лабораторной обязателен при создании.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 20
+                },
+                "provisioning_status": {
+                    "$ref": "#/definitions/LabProvisioningStatus"
+                },
+                "provisioning_message": {
+                    "type": "string",
+                    "description": "Диагностика подготовки для преподавателя, если доступна.",
+                    "example": "setup.sh завершился с кодом 1"
+                },
+                "provisioning_stage": {
+                    "type": "string",
+                    "example": "setup",
+                    "description": "Этап, на котором остановилась подготовка. Доступен преподавателю при provisioning_status=error."
+                },
+                "provisioning_reason": {
+                    "type": "string",
+                    "example": "SETUP_FAILED",
+                    "description": "Стабильный код причины сбоя подготовки для преподавателя."
                 }
-            }
+            },
+            "required": [
+                "checkpoint_version",
+                "image",
+                "max_score",
+                "network",
+                "provisioning_status",
+                "template"
+            ]
+        },
+        "LabProvisioningStatus": {
+            "type": "string",
+            "description": "Статус подготовки текущей версии. Для преподавателя not_prepared означает «ВМ не подготовлена», preparing — «ВМ готовится», worker_ready — «Worker готов», checker_ready — «Checker готов», ready — «ВМ подготовлена», error — «ВМ не работает». Для студента покажите «ВМ подготовлена» при ready, «ВМ не работает» при error и «ВМ не подготовлена» для остальных состояний.",
+            "enum": [
+                "not_prepared",
+                "preparing",
+                "worker_ready",
+                "checker_ready",
+                "ready",
+                "error"
+            ],
+            "example": "ready"
         },
         "LabRequest": {
             "type": "object",
@@ -4101,7 +4492,7 @@
                         "type": "string"
                     },
                     "example": [
-                        "ubuntu-26.04-cloud.img"
+                        "resolute-server-cloudimg-amd64.img"
                     ]
                 },
                 "title": {
@@ -4263,9 +4654,22 @@
             "properties": {
                 "checkpoint_version": {
                     "type": "integer",
-                    "example": 2
+                    "example": 2,
+                    "minimum": 1
+                },
+                "provisioning_status": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/LabProvisioningStatus"
+                        }
+                    ],
+                    "example": "preparing"
                 }
-            }
+            },
+            "required": [
+                "checkpoint_version",
+                "provisioning_status"
+            ]
         },
         "ReviewTaskRequest": {
             "type": "object",
@@ -4356,7 +4760,7 @@
                     "example": "Решить задачи по алгоритмам"
                 },
                 "completed": {
-                    "description": "Для text означает принятие ответа преподавателем, для lab — успешную проверку, для checkbox — отметку студента.",
+                    "description": "Отметка выполнения за этим студентом. Для checkbox может меняться студентом, для text зависит от принятия ответа, для lab выставляется Tasks по результату проверки или преподавателем.",
                     "type": "boolean",
                     "x-order": "4",
                     "example": false
@@ -4403,6 +4807,18 @@
                         "lab"
                     ],
                     "example": "text"
+                },
+                "max_score": {
+                    "description": "Максимальный балл задания. Поле отсутствует, если максимум не задан.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 20
+                },
+                "score": {
+                    "description": "Итоговый балл этого студента за задание. Поле отсутствует до выставления балла. Балл 0 учитывается.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "example": 13
                 }
             }
         },
@@ -4439,25 +4855,36 @@
             ],
             "properties": {
                 "env_file": {
-                    "description": "Необязательное содержимое файла .env. До 16 КиБ.",
-                    "type": "string"
+                    "description": "Содержимое файла .env в UTF-8, до 16 КиБ.",
+                    "type": "string",
+                    "maxLength": 16384
                 },
                 "repository_url": {
                     "description": "URL публичного репозитория GitHub.",
                     "type": "string",
-                    "example": "https://github.com/student/cloud-maker"
+                    "example": "https://github.com/XpozitiveZ/clouds-vms",
+                    "format": "uri",
+                    "pattern": "^https://github\\.com/[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+/?$"
                 },
                 "revision": {
-                    "description": "SHA коммита из 40 символов. По умолчанию берётся HEAD на момент начала проверки.",
+                    "description": "Полный SHA коммита из 40 шестнадцатеричных символов. Если поле отсутствует, Runner определяет HEAD при загрузке репозитория и закрепляет полученный SHA за попыткой.",
                     "type": "string",
                     "maxLength": 40,
-                    "minLength": 40
+                    "minLength": 40,
+                    "pattern": "^[0-9A-Fa-f]{40}$",
+                    "example": "24caaef4f317ade0e44f4a14c0d0d5d0da983363"
                 },
                 "task_id": {
                     "type": "string",
                     "format": "uuid",
                     "example": "5a430d16-851d-45a9-b55b-15838785adea"
                 }
+            },
+            "example": {
+                "task_id": "5a430d16-851d-45a9-b55b-15838785adea",
+                "repository_url": "https://github.com/XpozitiveZ/clouds-vms",
+                "revision": "24caaef4f317ade0e44f4a14c0d0d5d0da983363",
+                "env_file": "PORT=80\n"
             }
         },
         "SubmitTaskRequest": {
@@ -4536,6 +4963,12 @@
                         "lab"
                     ],
                     "example": "text"
+                },
+                "max_score": {
+                    "description": "Максимальный балл задания. Поле отсутствует, если максимум не задан.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 20
                 }
             }
         },
@@ -4555,7 +4988,7 @@
                     "example": "21dad0c3-dcea-4c19-b501-fb2fe888f683"
                 },
                 "completed": {
-                    "description": "Для text означает принятие ответа преподавателем, для lab — успешную проверку, для checkbox — отметку студента.",
+                    "description": "Отметка выполнения за этим студентом. Для checkbox может меняться студентом, для text зависит от принятия ответа, для lab выставляется Tasks по результату проверки или преподавателем.",
                     "type": "boolean",
                     "x-order": "2",
                     "example": false
@@ -4580,6 +5013,18 @@
                     "type": "integer",
                     "minimum": 1,
                     "example": 1
+                },
+                "max_score": {
+                    "description": "Максимальный балл задания. Поле отсутствует, если максимум не задан.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 20
+                },
+                "score": {
+                    "description": "Итоговый балл этого студента за задание. Поле отсутствует до выставления балла. Балл 0 учитывается.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "example": 13
                 }
             }
         },
@@ -4722,6 +5167,12 @@
                     "type": "string",
                     "x-order": "2",
                     "example": "Новые требования"
+                },
+                "max_score": {
+                    "description": "Новый максимальный балл задания. При отсутствии поля максимум сохраняется.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 20
                 }
             }
         },

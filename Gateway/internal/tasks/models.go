@@ -9,6 +9,8 @@ import (
 // Task - основная информация о задании
 // @Description Полная информация о задании в курсе
 type Task struct {
+	TaskType string `json:"task_type"`
+	MaxScore *int32 `json:"max_score,omitempty"`
 	// Уникальный идентификатор задания
 	TaskID string `json:"task_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// Идентификатор курса
@@ -26,6 +28,9 @@ type Task struct {
 // StudentTask - информация о задании для студента
 // @Description Расширенная информация о задании с указанием статуса выполнения
 type StudentTask struct {
+	TaskType string `json:"task_type"`
+	MaxScore *int32 `json:"max_score,omitempty"`
+	Score    *int32 `json:"score,omitempty"`
 	// Уникальный идентификатор задания
 	TaskID string `json:"task_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// Идентификатор курса
@@ -45,6 +50,8 @@ type StudentTask struct {
 // TaskStatus - статус выполнения задания
 // @Description Информация о выполнении задания конкретным студентом
 type TaskStatus struct {
+	MaxScore *int32 `json:"max_score,omitempty"`
+	Score    *int32 `json:"score,omitempty"`
 	// ID задания
 	TaskID string `json:"-" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0" swaggerignore:"true"`
 	// ID студента
@@ -56,6 +63,9 @@ type TaskStatus struct {
 // CreateTaskRequest - запрос на создание задания
 // @Description Параметры для создания нового задания в курсе
 type CreateTaskRequest struct {
+	TaskType string     `json:"task_type,omitempty"`
+	MaxScore *int32     `json:"max_score,omitempty"`
+	Lab      *LabConfig `json:"lab,omitempty"`
 	// ID курса
 	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// ID урока этого курса (обязательно)
@@ -72,6 +82,9 @@ func NewCreateTaskRequest(req CreateTaskRequest) *pb.CreateTaskRequest {
 		LessonId:    req.LessonID,
 		Title:       req.Title,
 		Description: req.Description,
+		TaskType:    req.TaskType,
+		MaxScore:    req.MaxScore,
+		Lab:         req.Lab.Proto(),
 	}
 }
 
@@ -92,7 +105,7 @@ func NewCreateTaskResponse(resp *pb.CreateTaskResponse) CreateTaskResponse {
 // @Description Требует ID курса и задания для получения данных
 type GetTaskRequest struct {
 	// ID задания
-	TaskID string `schema:"task_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	TaskID string `json:"task_id" schema:"task_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 } // @name GetTaskRequest
 
 func NewGetTaskRequest(req GetTaskRequest) *pb.GetTaskRequest {
@@ -109,6 +122,10 @@ type GetTaskResponse struct {
 } // @name GetTaskResponse
 
 func NewGetTaskResponse(resp *pb.GetTaskResponse) GetTaskResponse {
+	task := resp.GetTask()
+	if task == nil {
+		return GetTaskResponse{}
+	}
 	return GetTaskResponse{
 		Task: Task{
 			TaskID:      resp.GetTask().GetTaskId(),
@@ -117,6 +134,8 @@ func NewGetTaskResponse(resp *pb.GetTaskResponse) GetTaskResponse {
 			Title:       resp.GetTask().GetTitle(),
 			Description: resp.GetTask().GetContent(),
 			CreatedAt:   resp.GetTask().GetCreatedAt().AsTime(),
+			TaskType:    resp.GetTask().GetTaskType(),
+			MaxScore:    task.MaxScore,
 		},
 	}
 }
@@ -144,12 +163,14 @@ type GetStudentStatusesResponse struct {
 func NewGetStudentStatusesResponse(resp *pb.GetStudentStatusesResponse) GetStudentStatusesResponse {
 	return GetStudentStatusesResponse{
 		Statuses: func() []TaskStatus {
-			var statuses []TaskStatus
+			statuses := make([]TaskStatus, 0, len(resp.GetStatuses()))
 			for _, status := range resp.GetStatuses() {
 				statuses = append(statuses, TaskStatus{
 					TaskID:    status.GetTaskId(),
 					StudentID: status.GetStudentId(),
 					Completed: status.GetCompleted(),
+					MaxScore:  status.MaxScore,
+					Score:     status.Score,
 				})
 			}
 			return statuses
@@ -193,6 +214,8 @@ func NewGetTasksResponse(resp *pb.GetTasksResponse) GetTasksResponse {
 					Title:       task.GetTitle(),
 					Description: task.GetContent(),
 					CreatedAt:   task.GetCreatedAt().AsTime(),
+					TaskType:    task.GetTaskType(),
+					MaxScore:    task.MaxScore,
 				})
 			}
 			return tasks
@@ -242,6 +265,9 @@ func NewGetTasksForStudentResponse(resp *pb.GetTasksForStudentResponse) GetTasks
 					Description: task.GetContent(),
 					Completed:   task.GetCompleted(),
 					CreatedAt:   task.GetCreatedAt().AsTime(),
+					TaskType:    task.GetTaskType(),
+					MaxScore:    task.MaxScore,
+					Score:       task.Score,
 				})
 			}
 			return tasks
@@ -252,6 +278,7 @@ func NewGetTasksForStudentResponse(resp *pb.GetTasksForStudentResponse) GetTasks
 // UpdateTaskRequest - запрос обновления задания
 // @Description Позволяет обновить данные задания
 type UpdateTaskRequest struct {
+	MaxScore *int32 `json:"max_score,omitempty"`
 	// ID задания
 	TaskID string `json:"task_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// Новое название (опционально)
@@ -262,9 +289,10 @@ type UpdateTaskRequest struct {
 
 func NewUpdateTaskRequest(req UpdateTaskRequest) *pb.UpdateTaskRequest {
 	return &pb.UpdateTaskRequest{
-		TaskId:  req.TaskID,
-		Title:   req.Title,
-		Content: req.Content,
+		TaskId:   req.TaskID,
+		Title:    req.Title,
+		Content:  req.Content,
+		MaxScore: req.MaxScore,
 	}
 }
 

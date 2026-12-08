@@ -31,7 +31,8 @@ func NewCoursesServiceClient(ctx context.Context, config *config.Config) (*Cours
 		opts, grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
 
-	conn, err := grpc.NewClient(fmt.Sprintf("%s:%d", address, port), opts...)
+	// Resolve the Compose service address through the system dialer.
+	conn, err := grpc.NewClient(fmt.Sprintf("passthrough:///%s:%d", address, port), opts...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to dial: %w", err)
 	}

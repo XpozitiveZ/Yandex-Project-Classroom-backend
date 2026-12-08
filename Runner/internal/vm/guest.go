@@ -167,11 +167,15 @@ func (g *guestAccess) run(ctx context.Context, machine Machine, remote string) (
 }
 
 func (g *guestAccess) runInput(ctx context.Context, machine Machine, input io.Reader, remote string) (string, error) {
-	return g.command(ctx, input, "ssh", "-F", "/dev/null", "-i", g.key,
-		"-o", "UserKnownHostsFile="+g.knownHosts,
+	return g.command(ctx, input, "ssh", g.sshArgs(machine, remote)...)
+}
+
+func (g *guestAccess) sshArgs(machine Machine, remote string) []string {
+	return []string{"-F", "/dev/null", "-i", g.key,
+		"-o", "UserKnownHostsFile=" + g.knownHosts,
 		"-o", "StrictHostKeyChecking=yes", "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes",
 		"-o", "ConnectTimeout=3", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2",
-		"runner@"+machine.ip, remote)
+		"runner@" + machine.ip, remote}
 }
 
 func (g *guestAccess) wait(ctx context.Context, machine Machine) (warning string, err error) {

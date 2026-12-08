@@ -6,15 +6,17 @@ import (
 	"log"
 
 	"Classroom/Runner/internal/domain"
+	"Classroom/Runner/internal/repo"
 )
 
 type Runner struct {
 	log     *log.Logger
-	publish func(domain.PreparationProgress)
+	publish func(domain.Progress)
+	fetch   func(context.Context, string, string, string) (repo.Snapshot, error)
 }
 
-func New(logger *log.Logger, publish func(domain.PreparationProgress)) *Runner {
-	return &Runner{log: logger, publish: publish}
+func New(logger *log.Logger, publish func(domain.Progress)) *Runner {
+	return &Runner{log: logger, publish: publish, fetch: repo.FetchGitHub}
 }
 
 type operation struct {
@@ -48,6 +50,12 @@ func operationResult(err error, stage string) domain.Result {
 		out.Reason = "CHECK_FAILED"
 	case stage == "setup":
 		out.Reason = "SETUP_FAILED"
+	case stage == "fetch":
+		out.Reason = "FETCH_FAILED"
+	case stage == "start":
+		out.Reason = "START_FAILED"
+	case stage == "checker":
+		out.Reason = "CHECKER_ERROR"
 	case stage == "cleanup":
 		out.Reason = "CLEANUP_FAILED"
 	}

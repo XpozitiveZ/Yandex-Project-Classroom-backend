@@ -25,9 +25,10 @@ func NewStatusesRepo(storage *sqlx.DB) *statusesRepo {
 
 func (r *statusesRepo) Get(ctx context.Context, taskID, userID string) (domain.TaskStatus, error) {
 	query, args := r.qb.
-		Select("*").
-		From("task_submissions").
-		Where(sq.Eq{"task_id": taskID, "student_id": userID}).
+		Select("ts.task_id", "ts.student_id", "ts.completed", "ts.score", "t.max_score").
+		From("task_submissions ts").
+		Join("tasks t ON t.task_id = ts.task_id").
+		Where(sq.Eq{"ts.task_id": taskID, "ts.student_id": userID}).
 		MustSql()
 
 	var status TaskStatus
@@ -69,6 +70,8 @@ func (r *statusesRepo) ListByTaskID(ctx context.Context, taskID string) ([]domai
 			"t.task_id",
 			"e.student_id",
 			"COALESCE(ts.completed, FALSE) AS completed",
+			"ts.score",
+			"t.max_score",
 		).
 		From("tasks t").
 		Join("enrollments e ON e.course_id = t.course_id").

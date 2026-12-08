@@ -44,6 +44,22 @@ func NewTaskService(logger *slog.Logger, tasks TaskRepo, statuses StatusRepo, pr
 }
 
 func (s *taskService) Create(ctx context.Context, payload dto.CreateTaskDTO) (string, error) {
+	switch payload.Type {
+	case "", domain.TaskCheckbox:
+		if payload.Lab != nil {
+			return "", domain.ErrInvalidInput
+		}
+	case domain.TaskLab:
+		if payload.Lab == nil || payload.MaxScore == nil {
+			return "", domain.ErrInvalidInput
+		}
+	default:
+		return "", domain.ErrInvalidInput
+	}
+	if payload.MaxScore != nil && *payload.MaxScore < 1 {
+		return "", domain.ErrInvalidInput
+	}
+
 	courseExists, err := s.tasks.CourseExists(ctx, payload.CourseID)
 	if err != nil {
 		return "", fmt.Errorf("failed to check course exists: %w", err)
@@ -101,8 +117,16 @@ func (s *taskService) Update(ctx context.Context, dto dto.UpdateTaskDTO) (domain
 		task.Content = *dto.Content
 	}
 
-	if err = s.tasks.Update(ctx, task); err != nil {
+	if dto.MaxScore != nil && *dto.MaxScore < 1 {
+		return domain.Task{}, domain.ErrInvalidInput
+	}
+	update := task
+	update.MaxScore = dto.MaxScore
+	if err = s.tasks.Update(ctx, update); err != nil {
 		return domain.Task{}, fmt.Errorf("failed to update task: %w", err)
+	}
+	if dto.MaxScore != nil {
+		task.MaxScore = dto.MaxScore
 	}
 
 	s.logger.Info("task updated", "id", task.ID, "title", task.Title, "content", task.Content)
@@ -117,6 +141,9 @@ func (s *taskService) SetTaskStatus(ctx context.Context, taskID, userID string, 
 	task, err := s.tasks.GetByID(ctx, taskID)
 	if err != nil {
 		return domain.TaskStatus{}, fmt.Errorf("failed to get task: %w", err)
+	}
+	if task.Type == domain.TaskLab {
+		return domain.TaskStatus{}, domain.ErrConflict
 	}
 
 	currentStatus, err := s.statuses.Get(ctx, task.ID, userID)

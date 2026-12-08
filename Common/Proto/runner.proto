@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+option go_package = "api/runner";
+
+package runner;
+
+service RunnerQueue {
+  rpc ClaimJob(ClaimJobRequest) returns (ClaimJobResponse);
+  rpc RenewJob(JobLease) returns (JobAcknowledgement);
+  rpc ReportProgress(JobProgress) returns (JobAcknowledgement);
+  rpc FinishJob(JobResult) returns (JobAcknowledgement);
+}
+
+message ClaimJobRequest {}
+
+message ClaimJobResponse {
+  RunnerJob job = 1;
+}
+
+message JobLease {
+  string job_id = 1;
+  string lease_token = 2;
+}
+
+message JobAcknowledgement {}
+
+message RunnerJob {
+  JobLease lease = 1;
+  // A preparation job has no attempt ID.
+  string attempt_id = 2;
+  string task_id = 3;
+  int32 checkpoint_version = 4;
+  string image = 5;
+  repeated string packages = 6;
+  string setup_script = 7;
+  string check_script = 8;
+  string network = 9;
+  string worker_image = 10;
+  int32 timeout_seconds = 11;
+  string repository_url = 12;
+  string revision = 13;
+  string env_file = 14;
+}
+
+message JobProgress {
+  JobLease lease = 1;
+  string provisioning_status = 2;
+  string phase = 3;
+  int32 test_number = 4;
+  int32 test_total = 5;
+}
+
+message JobResult {
+  JobLease lease = 1;
+  string verdict = 2;
+  string reason = 3;
+  string message = 4;
+  string revision = 5;
+  optional int32 score = 6;
+  optional int32 max_score = 7;
+  string stage = 8;
+}

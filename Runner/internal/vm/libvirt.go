@@ -100,25 +100,29 @@ func xmlAttribute(value string) string {
 	return escaped.String()
 }
 
-func networkXML(id string, bootstrap bool) string {
+func networkXML(id string, bootstrap bool, bridge string) string {
+	bridgeElement := ""
+	if bridge != "" {
+		bridgeElement = fmt.Sprintf(`<bridge name="%s"/>`, xmlAttribute(bridge))
+	}
 	if bootstrap {
-		return fmt.Sprintf(`<network><name>%s</name><uuid>%s</uuid><forward mode="nat"/>
+		return fmt.Sprintf(`<network><name>%s</name><uuid>%s</uuid><forward mode="nat"/>%s
   <ip address="192.168.244.1" prefix="24">
     <dhcp>
       <host mac="%s" name="worker" ip="192.168.244.2"/>
       <host mac="%s" name="checker" ip="192.168.244.3"/>
     </dhcp>
   </ip>
-</network>`, bootstrapNetwork, id, workerBootMAC, checkerBootMAC)
+</network>`, bootstrapNetwork, id, bridgeElement, workerBootMAC, checkerBootMAC)
 	}
-	return fmt.Sprintf(`<network><name>%s</name><uuid>%s</uuid><dns enable="no"/>
+	return fmt.Sprintf(`<network><name>%s</name><uuid>%s</uuid><dns enable="no"/>%s
   <ip address="192.168.243.1" prefix="24">
     <dhcp>
       <host mac="%s" name="worker" ip="%s"/>
       <host mac="%s" name="checker" ip="%s"/>
     </dhcp>
   </ip>
-</network>`, pairNetwork, id, workerMAC, workerIP, checkerMAC, checkerIP)
+</network>`, pairNetwork, id, bridgeElement, workerMAC, workerIP, checkerMAC, checkerIP)
 }
 
 func (v libvirt) remove(ctx context.Context, kind, id string) error {

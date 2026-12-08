@@ -89,7 +89,7 @@ func TestTaskController_CreateTask(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := mocks.NewMockTaskService(t)
 			tc.mockBehavior(svc, tc.req)
-			c := controller.NewTaskController(slog.Default(), svc)
+			c := controller.NewTaskController(slog.Default(), svc, nil)
 			got, err := c.CreateTask(context.Background(), tc.req)
 			if tc.wantErr != nil {
 				assert.ErrorIs(t, err, tc.wantErr)
@@ -146,7 +146,7 @@ func TestTaskController_GetTask(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := mocks.NewMockTaskService(t)
 			tc.mockBehavior(svc, tc.req)
-			c := controller.NewTaskController(slog.Default(), svc)
+			c := controller.NewTaskController(slog.Default(), svc, nil)
 			got, err := c.GetTask(context.Background(), tc.req)
 			if tc.wantErr != nil {
 				assert.ErrorIs(t, err, tc.wantErr)
@@ -210,7 +210,7 @@ func TestTaskController_UpdateTask(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := mocks.NewMockTaskService(t)
 			tc.mockBehavior(svc, tc.req)
-			c := controller.NewTaskController(slog.Default(), svc)
+			c := controller.NewTaskController(slog.Default(), svc, nil)
 			got, err := c.UpdateTask(context.Background(), tc.req)
 			if tc.wantErr != nil {
 				assert.ErrorIs(t, err, tc.wantErr)
@@ -266,7 +266,7 @@ func TestTaskController_ChangeStatusTask(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := mocks.NewMockTaskService(t)
 			tc.mockBehavior(svc, tc.req)
-			c := controller.NewTaskController(slog.Default(), svc)
+			c := controller.NewTaskController(slog.Default(), svc, nil)
 			got, err := c.ChangeStatusTask(context.Background(), tc.req)
 			if tc.wantErr != nil {
 				assert.ErrorIs(t, err, tc.wantErr)

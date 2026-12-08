@@ -26,6 +26,7 @@ var aptPackagePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9+.-]*(:[a-z0-9]+)?$`
 type Runner interface {
 	Prepare(context.Context, domain.CheckpointRef, string, []string, []byte) domain.Result
 	Smoke(context.Context, domain.CheckpointRef, string, string) domain.Result
+	RunAttempt(context.Context, domain.Attempt) domain.Result
 }
 
 type CLI struct {
@@ -40,8 +41,8 @@ func New(runner Runner, stdin io.Reader, stdout, stderr io.Writer) *CLI {
 }
 
 func (c *CLI) Run(ctx context.Context, args []string) int {
-	if len(args) == 0 || (args[0] != "smoke" && args[0] != "prepare") {
-		fmt.Fprintln(c.stderr, "Usage: runner prepare -id ID -version N | runner smoke [-id ID -version N]")
+	if len(args) == 0 || (args[0] != "smoke" && args[0] != "prepare" && args[0] != "run") {
+		fmt.Fprintln(c.stderr, "Usage: runner serve | runner prepare -id ID -version N | runner smoke [-id ID -version N] | runner run -id ID -version N -repository URL -check-script FILE")
 		return 2
 	}
 	result, err := c.runOperation(ctx, args[0], args[1:])
@@ -67,6 +68,9 @@ func (c *CLI) Run(ctx context.Context, args []string) int {
 }
 
 func (c *CLI) runOperation(ctx context.Context, operation string, args []string) (domain.Result, error) {
+	if operation == "run" {
+		return c.runAttempt(ctx, args)
+	}
 	flags := flag.NewFlagSet(operation, flag.ContinueOnError)
 	flags.SetOutput(c.stderr)
 	var ref domain.CheckpointRef
@@ -94,7 +98,7 @@ func (c *CLI) runOperation(ctx context.Context, operation string, args []string)
 	if (operation == "prepare" || ref.ID != "" || ref.Version != 0) && !ref.Valid() {
 		return domain.Result{}, errors.New("specify a lowercase laboratory ID and a positive version together")
 	}
-	if *image == "" || *image == "." || *image == ".." || filepath.Base(*image) != *image {
+	if !imageName(*image) {
 		return domain.Result{}, errors.New("specify a file name in Common/Images")
 	}
 	if expectCheckerFile != "" && (!ref.Valid() || !path.IsAbs(expectCheckerFile) || strings.ContainsRune(expectCheckerFile, 0)) {
@@ -136,6 +140,10 @@ func parsePackages(input string) ([]string, error) {
 }
 
 func (c *CLI) readSetupScript(name string) ([]byte, error) {
+	return c.readInput(name, maxSetupSize, "setup.sh")
+}
+
+func (c *CLI) readInput(name string, limit int64, label string) ([]byte, error) {
 	if name == "" {
 		return nil, nil
 	}
@@ -148,12 +156,16 @@ func (c *CLI) readSetupScript(name string) ([]byte, error) {
 		defer file.Close()
 		input = file
 	}
-	data, err := io.ReadAll(io.LimitReader(input, maxSetupSize+1))
+	data, err := io.ReadAll(io.LimitReader(input, limit+1))
 	if err != nil {
 		return nil, err
 	}
-	if len(data) > maxSetupSize {
-		return nil, errors.New("setup.sh exceeds 64 KiB")
+	if int64(len(data)) > limit {
+		return nil, fmt.Errorf("%s exceeds %d KiB", label, limit/1024)
 	}
 	return bytes.ReplaceAll(data, []byte("\r\n"), []byte("\n")), nil
+}
+
+func imageName(name string) bool {
+	return name != "" && name != "." && name != ".." && filepath.Base(name) == name
 }
