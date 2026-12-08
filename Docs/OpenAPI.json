@@ -1955,7 +1955,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Преподаватель курса создаёт задание в уроке этого курса. Тип task_type задаётся при создании. По умолчанию используется checkbox. Поддержка текстового ответа text запланирована.\nДля лабораторной передайте task_type=\"lab\", объект lab и max_score. Каталог шаблонов и образов выдаёт GET /api/tasks/lab/templates. Передайте содержимое .py и .sh как текст в check_script и setup_script. Tasks ставит подготовку версии 1 в очередь. Ответ 201 возвращает task_id. Статус подготовки доступен через GET /api/tasks/lab.",
+                "description": "Преподаватель курса создаёт задание в уроке этого курса. Тип task_type задаётся при создании. По умолчанию используется checkbox.\nДля лабораторной передайте task_type=\"lab\", объект lab и max_score. Каталог шаблонов и образов выдаёт GET /api/tasks/lab/templates. Передайте содержимое .py и .sh как текст в check_script и setup_script. Tasks ставит подготовку версии 1 в очередь. Ответ 201 возвращает task_id. Статус подготовки доступен через GET /api/tasks/lab.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2030,7 +2030,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает конфигурацию задания и состояние подготовки текущей версии. Поля check_script, setup_script и поля диагностики provisioning_stage, provisioning_reason и provisioning_message доступны преподавателю курса. Сдача доступна при provisioning_status=ready.",
+                "description": "Возвращает настройки лабораторной и текущий статус подготовки активной версии стенда. Для обновления интерфейса периодически запрашивайте этот статус. Преподавателю доступны check_script, setup_script и диагностика provisioning_stage, provisioning_reason и provisioning_message, если эти поля заполнены. Сдача доступна при provisioning_status=ready.",
                 "produces": [
                     "application/json"
                 ],
@@ -2117,7 +2117,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает историю попыток. Для индикатора прогресса используйте status, phase и test_number/test_total. Итоговый код verdict принимает OK, RE или TL. Баллы за попытку находятся в score и max_score. Итоговые баллы за задание и отметку completed можно получить через GET /api/tasks/student-tasks.",
+                "description": "Возвращает попытки от новых к старым. Студент видит свои попытки, преподаватель курса видит попытки всех студентов. В работающей попытке используйте status, phase и test_number/test_total. На этапе checking номер и число тестов появляются после первого события теста. Завершённая попытка содержит verdict со значением OK, RE или TL. При OK баллы скрипта находятся в score и max_score. Итоговую оценку по шкале задания и отметку completed берите из GET /api/tasks/student-tasks или GET /api/tasks/student-statuses для преподавателя.",
                 "produces": [
                     "application/json"
                 ],
@@ -2245,7 +2245,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Преподаватель ставит подготовку следующей версии стенда в очередь. В ответе приходят checkpoint_version и provisioning_status новой версии. Текущие попытки сохраняют свою версию. Новые сдачи доступны после перехода новой версии в ready.",
+                "description": "Преподаватель ставит подготовку следующей версии стенда в очередь. Ответ возвращает checkpoint_version новой версии и начальное состояние not_prepared. Дальнейшие статусы доступны через GET /api/tasks/lab. Текущие попытки сохраняют свою версию. Новые сдачи доступны после перехода новой версии в ready.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2277,7 +2277,7 @@
                         "examples": {
                             "application/json": {
                                 "checkpoint_version": 2,
-                                "provisioning_status": "preparing"
+                                "provisioning_status": "not_prepared"
                             }
                         }
                     },
@@ -2327,7 +2327,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Студент отправляет URL публичного репозитория GitHub и при необходимости SHA коммита и содержимое .env. В корне репозитория требуется Makefile с целью make start. Ответ 202 означает, что попытка поставлена в очередь. Состояние попытки доступно через GET /api/tasks/lab/attempts.",
+                "description": "Студент отправляет URL публичного репозитория GitHub и при необходимости SHA коммита и содержимое .env. В корне репозитория требуется Makefile с целью make start. Ответ 202 означает, что попытка поставлена в очередь. Состояние попытки доступно через GET /api/tasks/lab/attempts. При 409 обновите состояние стенда и список попыток, чтобы определить, когда доступна повторная сдача.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2464,7 +2464,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Преподаватель курса получает по одной записи в `statuses` для каждого записанного студента. У несданного текстового задания поля `answer_text`, `submission_status` и `submission_version` отсутствуют.\nЕсли `submission_status` равен `submitted`, покажите `answer_text` и действия «Принять» и «Вернуть на доработку». Для проверки передайте `task_id` из запроса и `student_id` и `submission_version` из выбранной записи в `PATCH /api/tasks/task/review`.\nДля lab доступны сведения о стенде через GET /api/tasks/lab и о попытках через GET /api/tasks/lab/attempts. Итоговые данные студента находятся в completed, score и max_score.",
+                "description": "Преподаватель курса получает по одной записи в statuses для каждого записанного студента. Итоговые данные студента находятся в completed, score и max_score. При отсутствии оценки поле score опускается. Для lab история попыток доступна через GET /api/tasks/lab/attempts.",
                 "produces": [
                     "application/json"
                 ],
@@ -2536,7 +2536,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает задания и собственные ответы текущего студента. Используйте `task_type` для выбора интерфейса. Для `checkbox` показывайте отметку выполнения и меняйте её через `PATCH /api/tasks/task/changestatus`.\nДля `text` ориентируйтесь на `submission_status`.\n- Поле отсутствует — «Не сдано». Покажите поле ответа и кнопку «Сдать».\n- `submitted` — «Сдано, на проверке». Покажите отправленный `answer_text`.\n- `returned` — «На доработке». Покажите предыдущий `answer_text` и разрешите повторную сдачу.\n- `accepted` — «Принято». Поле `completed` равно `true`.\nДля lab доступны сведения о стенде через GET /api/tasks/lab и о попытках через GET /api/tasks/lab/attempts. Итоговые данные студента находятся в completed, score и max_score.",
+                "description": "Возвращает задания текущего студента. Используйте task_type для выбора интерфейса. Для checkbox отметка меняется через PATCH /api/tasks/task/changestatus. Для lab итоговые данные находятся в completed, score и max_score. Поле score появляется после выставления оценки. Настройки стенда и история попыток доступны через GET /api/tasks/lab и GET /api/tasks/lab/attempts.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2617,7 +2617,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает условие задания и его тип в `task.task_type`. Студент получает свой ответ в `GET /api/tasks/student-tasks`, а преподаватель получает ответы студентов в `GET /api/tasks/student-statuses`.",
+                "description": "Возвращает условие и тип задания в task. Для lab конфигурация стенда доступна через GET /api/tasks/lab.",
                 "produces": [
                     "application/json"
                 ],
@@ -2872,14 +2872,14 @@
                     "200": {
                         "description": "Оценка студента обновлена",
                         "schema": {
-                            "$ref": "#/definitions/TaskStatus"
+                            "$ref": "#/definitions/GradeTaskResponse"
                         },
                         "examples": {
                             "application/json": {
                                 "student_id": "21dad0c3-dcea-4c19-b501-fb2fe888f683",
-                                "score": 13,
+                                "score": 0,
                                 "max_score": 20,
-                                "completed": true
+                                "completed": false
                             }
                         }
                     },
@@ -3101,7 +3101,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Обновляет информацию о задании. Чтобы изменить максимальный балл, передайте max_score. Система отклоняет изменение, если оно сделает уже выставленную оценку недопустимой.",
+                "description": "Преподаватель обновляет название, описание или максимальный балл существующего задания. Ответ 200 содержит пустой объект. После успеха обновите задание и оценки. Если новый максимум ниже уже выставленного балла, возвращается 409.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3128,6 +3128,9 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/UpdateTaskResponse"
+                        },
+                        "examples": {
+                            "application/json": {}
                         }
                     },
                     "400": {
@@ -3182,7 +3185,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает задания курса для преподавателя, включая `task_type`. Для просмотра ответов на текстовое задание передайте его `task_id` в `GET /api/tasks/student-statuses`.",
+                "description": "Возвращает задания курса для преподавателя, включая task_type и max_score, если максимум задан.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3447,7 +3450,6 @@
             "description": "Позволяет изменить статус выполнения задания",
             "type": "object",
             "required": [
-                "completed",
                 "task_id"
             ],
             "properties": {
@@ -3455,13 +3457,15 @@
                     "description": "ID задания",
                     "type": "string",
                     "x-order": "0",
-                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3",
+                    "format": "uuid"
                 },
                 "completed": {
-                    "description": "Статус выполнения задания",
+                    "description": "Статус выполнения задания. По умолчанию false.",
                     "type": "boolean",
                     "x-order": "1",
-                    "example": true
+                    "example": true,
+                    "default": false
                 }
             }
         },
@@ -3750,12 +3754,11 @@
                     ]
                 },
                 "task_type": {
-                    "description": "text — текстовый ответ, lab — лабораторная работа. Если поле пропущено, создаётся checkbox.",
+                    "description": "Тип задания. Поддерживаются checkbox и lab.",
                     "type": "string",
                     "default": "checkbox",
                     "enum": [
                         "checkbox",
-                        "text",
                         "lab"
                     ],
                     "example": "lab"
@@ -3764,7 +3767,9 @@
                     "description": "Максимальный балл задания. Для лабораторной обязателен при создании.",
                     "type": "integer",
                     "minimum": 1,
-                    "example": 20
+                    "example": 20,
+                    "format": "int32",
+                    "maximum": 2147483647
                 }
             },
             "example": {
@@ -4059,7 +4064,10 @@
                     ],
                     "x-order": "0"
                 }
-            }
+            },
+            "required": [
+                "task"
+            ]
         },
         "GetTasksForStudentResponse": {
             "description": "Содержит задания с информацией о статусе выполнения",
@@ -4090,7 +4098,10 @@
                     },
                     "x-order": "0"
                 }
-            }
+            },
+            "required": [
+                "tasks"
+            ]
         },
         "GradeTaskRequest": {
             "type": "object",
@@ -4115,7 +4126,9 @@
                     "type": "integer",
                     "minimum": 0,
                     "description": "Итоговый балл студента от 0 до max_score включительно.",
-                    "example": 13
+                    "example": 13,
+                    "format": "int32",
+                    "maximum": 2147483647
                 },
                 "completed": {
                     "type": "boolean",
@@ -4194,7 +4207,7 @@
                     "example": "https://github.com/XpozitiveZ/clouds-vms"
                 },
                 "revision": {
-                    "description": "Полный SHA коммита, закреплённый за попыткой, если он задан или уже определён.",
+                    "description": "Полный SHA коммита в нижнем регистре. Если SHA указан в запросе, поле уже присутствует при постановке в очередь. При проверке HEAD без явного SHA поле появляется в итоговом результате, если удалось определить коммит.",
                     "type": "string",
                     "pattern": "^[0-9a-f]{40}$",
                     "example": "24caaef4f317ade0e44f4a14c0d0d5d0da983363"
@@ -4225,7 +4238,7 @@
                     "format": "uuid"
                 },
                 "phase": {
-                    "description": "Текущая фаза Runner. loading — загрузка задания, starting — запуск задания, checking — проверка. Поле используется при status=running.",
+                    "description": "Текущая фаза при status=running. loading включает загрузку репозитория, запуск ВМ и передачу файлов в worker. starting соответствует make start. checking означает проверку. Фаза появляется после первого события от Runner.",
                     "type": "string",
                     "enum": [
                         "loading",
@@ -4235,7 +4248,7 @@
                     "example": "checking"
                 },
                 "test_number": {
-                    "description": "Номер текущего теста с единицы. Появляется после первого события о тесте.",
+                    "description": "Номер теста с единицы. Появляется после первого события о тесте и сохраняется в итоговой попытке.",
                     "type": "integer",
                     "minimum": 1,
                     "example": 2
@@ -4362,7 +4375,9 @@
                     "type": "integer",
                     "minimum": 1,
                     "default": 900,
-                    "example": 900
+                    "example": 900,
+                    "format": "int32",
+                    "maximum": 2147483647
                 }
             }
         },
@@ -4450,7 +4465,8 @@
                 "max_score",
                 "network",
                 "provisioning_status",
-                "template"
+                "template",
+                "timeout_seconds"
             ]
         },
         "LabProvisioningStatus": {
@@ -4499,7 +4515,12 @@
                     "type": "string",
                     "example": "Virtual Machines"
                 }
-            }
+            },
+            "required": [
+                "id",
+                "title",
+                "images"
+            ]
         },
         "LabTemplatesResponse": {
             "type": "object",
@@ -4510,7 +4531,10 @@
                         "$ref": "#/definitions/LabTemplate"
                     }
                 }
-            }
+            },
+            "required": [
+                "templates"
+            ]
         },
         "LeaveCourseRequest": {
             "description": "Текущий пользователь покидает курс",
@@ -4658,12 +4682,11 @@
                     "minimum": 1
                 },
                 "provisioning_status": {
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/LabProvisioningStatus"
-                        }
+                    "type": "string",
+                    "enum": [
+                        "not_prepared"
                     ],
-                    "example": "preparing"
+                    "example": "not_prepared"
                 }
             },
             "required": [
@@ -4760,7 +4783,7 @@
                     "example": "Решить задачи по алгоритмам"
                 },
                 "completed": {
-                    "description": "Отметка выполнения за этим студентом. Для checkbox может меняться студентом, для text зависит от принятия ответа, для lab выставляется Tasks по результату проверки или преподавателем.",
+                    "description": "Отметка выполнения за этим студентом. Для checkbox может меняться студентом. Для lab устанавливается по результату успешной проверки или преподавателем.",
                     "type": "boolean",
                     "x-order": "4",
                     "example": false
@@ -4777,33 +4800,11 @@
                     "x-order": "6",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
-                "answer_text": {
-                    "description": "Текст последнего ответа. Поле появляется после первой сдачи текстового задания.",
-                    "type": "string",
-                    "example": "Основная мысль текста — …"
-                },
-                "submission_status": {
-                    "description": "submitted — сдано, accepted — принято, returned — возвращено на доработку. До первой сдачи поле отсутствует.",
-                    "type": "string",
-                    "enum": [
-                        "submitted",
-                        "accepted",
-                        "returned"
-                    ],
-                    "example": "submitted"
-                },
-                "submission_version": {
-                    "description": "Версия ответа. Появляется при первой сдаче и увеличивается после повторной сдачи на доработке.",
-                    "type": "integer",
-                    "minimum": 1,
-                    "example": 1
-                },
                 "task_type": {
-                    "description": "Тип задания",
+                    "description": "Тип задания. Поддерживаются checkbox и lab.",
                     "type": "string",
                     "enum": [
                         "checkbox",
-                        "text",
                         "lab"
                     ],
                     "example": "text"
@@ -4864,7 +4865,8 @@
                     "type": "string",
                     "example": "https://github.com/XpozitiveZ/clouds-vms",
                     "format": "uri",
-                    "pattern": "^https://github\\.com/[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+/?$"
+                    "pattern": "^https://github\\.com/[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+/?$",
+                    "maxLength": 2048
                 },
                 "revision": {
                     "description": "Полный SHA коммита из 40 шестнадцатеричных символов. Если поле отсутствует, Runner определяет HEAD при загрузке репозитория и закрепляет полученный SHA за попыткой.",
@@ -4955,11 +4957,10 @@
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
                 "task_type": {
-                    "description": "checkbox — отметка выполнения, text — текстовый ответ, lab — лабораторная работа",
+                    "description": "Тип задания. Поддерживаются checkbox и lab.",
                     "type": "string",
                     "enum": [
                         "checkbox",
-                        "text",
                         "lab"
                     ],
                     "example": "text"
@@ -4988,31 +4989,10 @@
                     "example": "21dad0c3-dcea-4c19-b501-fb2fe888f683"
                 },
                 "completed": {
-                    "description": "Отметка выполнения за этим студентом. Для checkbox может меняться студентом, для text зависит от принятия ответа, для lab выставляется Tasks по результату проверки или преподавателем.",
+                    "description": "Отметка выполнения за этим студентом. Для checkbox может меняться студентом. Для lab устанавливается по результату успешной проверки или преподавателем.",
                     "type": "boolean",
                     "x-order": "2",
                     "example": false
-                },
-                "answer_text": {
-                    "description": "Текст последнего ответа. Поле появляется после первой сдачи текстового задания.",
-                    "type": "string",
-                    "example": "Основная мысль текста — …"
-                },
-                "submission_status": {
-                    "description": "submitted — сдано, accepted — принято, returned — возвращено на доработку. До первой сдачи поле отсутствует.",
-                    "type": "string",
-                    "enum": [
-                        "submitted",
-                        "accepted",
-                        "returned"
-                    ],
-                    "example": "submitted"
-                },
-                "submission_version": {
-                    "description": "Версия ответа. Появляется при первой сдаче и увеличивается после повторной сдачи на доработке.",
-                    "type": "integer",
-                    "minimum": 1,
-                    "example": 1
                 },
                 "max_score": {
                     "description": "Максимальный балл задания. Поле отсутствует, если максимум не задан.",
@@ -5154,7 +5134,8 @@
                     "description": "ID задания",
                     "type": "string",
                     "x-order": "0",
-                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3",
+                    "format": "uuid"
                 },
                 "title": {
                     "description": "Новое название (опционально)",
@@ -5172,9 +5153,14 @@
                     "description": "Новый максимальный балл задания. При отсутствии поля максимум сохраняется.",
                     "type": "integer",
                     "minimum": 1,
-                    "example": 20
+                    "example": 20,
+                    "format": "int32",
+                    "maximum": 2147483647
                 }
-            }
+            },
+            "required": [
+                "task_id"
+            ]
         },
         "UpdateTaskResponse": {
             "description": "Пустой ответ при успешном обновлении",
@@ -5213,6 +5199,43 @@
                     "type": "boolean",
                     "x-order": "4",
                     "example": false
+                }
+            }
+        },
+        "GradeTaskResponse": {
+            "description": "Сохранённая ручная оценка и отметка выполнения конкретного студента.",
+            "type": "object",
+            "required": [
+                "student_id",
+                "completed",
+                "score",
+                "max_score"
+            ],
+            "properties": {
+                "student_id": {
+                    "description": "ID студента",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-order": "1",
+                    "example": "21dad0c3-dcea-4c19-b501-fb2fe888f683"
+                },
+                "completed": {
+                    "description": "Отметка выполнения за этим студентом. Для checkbox может меняться студентом. Для lab устанавливается по результату успешной проверки или преподавателем.",
+                    "type": "boolean",
+                    "x-order": "2",
+                    "example": false
+                },
+                "max_score": {
+                    "description": "Максимальный балл задания. Поле отсутствует, если максимум не задан.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 20
+                },
+                "score": {
+                    "description": "Итоговый балл этого студента за задание. Поле отсутствует до выставления балла. Балл 0 учитывается.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "example": 13
                 }
             }
         }
