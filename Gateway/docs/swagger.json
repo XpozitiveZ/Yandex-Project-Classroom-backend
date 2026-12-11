@@ -2,9 +2,6 @@
     "produces": [
         "application/json"
     ],
-    "schemes": [
-        "http"
-    ],
     "swagger": "2.0",
     "info": {
         "description": "Gateway service for Classroom microservices. Handles authentication, routing, and request aggregation.",
@@ -12,7 +9,6 @@
         "contact": {},
         "version": "1.0"
     },
-    "host": "127.0.0.1",
     "basePath": "/api",
     "paths": {
         "/auth/login": {
@@ -80,7 +76,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Инвалидирует токены пользователя",
+                "description": "Отзывает переданный refresh-токен. Уже выданный access-токен действует до истечения срока. При успешном выходе возвращает пустой JSON-объект.",
                 "consumes": [
                     "application/json"
                 ],
@@ -93,7 +89,7 @@
                 "summary": "Выход из системы",
                 "parameters": [
                     {
-                        "description": "Данные для выхода",
+                        "description": "Refresh-токен для отзыва",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -107,6 +103,134 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/AuthLogoutResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректное тело запроса",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/me": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Возвращает актуальный профиль пользователя по ID из access-токена.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Информация текущего пользователя",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/AuthUserInfoResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Пользователь не найден",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Обновляет имя или фамилию текущего пользователя. Передайте хотя бы одно из полей first_name и last_name. Пробелы по краям удаляются, после чего длина каждого переданного значения должна составлять от 1 до 100 символов. Неизвестные поля отклоняются с кодом 400.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Редактирование профиля",
+                "parameters": [
+                    {
+                        "description": "Поля профиля",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/UpdateMeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/AuthUserInfoResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Пользователь не найден",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
@@ -126,7 +250,7 @@
         },
         "/auth/refresh": {
             "post": {
-                "description": "Генерирует новую пару токенов по refresh-токену",
+                "description": "Возвращает новый access-токен по действующему refresh-токену. Refresh-токен остаётся действительным до истечения срока или отзыва.",
                 "consumes": [
                     "application/json"
                 ],
@@ -155,8 +279,14 @@
                             "$ref": "#/definitions/AuthRefreshResponse"
                         }
                     },
+                    "400": {
+                        "description": "Некорректное тело запроса",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
                     "401": {
-                        "description": "Неверный токен",
+                        "description": "Недействительный или просроченный refresh-токен",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -241,7 +371,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает данные пользователя",
+                "description": "Возвращает профиль по ID. Чужой профиль доступен при наличии общего курса, а также администраторам и суперпользователям.",
                 "produces": [
                     "application/json"
                 ],
@@ -252,8 +382,9 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
-                        "description": "Идентификатор пользователя",
+                        "format": "uuid",
+                        "x-example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
+                        "description": "UUID пользователя",
                         "name": "user_id",
                         "in": "query",
                         "required": true
@@ -274,6 +405,18 @@
                     },
                     "401": {
                         "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Нет доступа к профилю пользователя",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Пользователь не найден",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -300,7 +443,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает детальную информацию о курсе",
+                "description": "Участник курса получает полные данные. Остальные пользователи получают краткую карточку видимого публичного курса.",
                 "produces": [
                     "application/json"
                 ],
@@ -311,8 +454,9 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "\"44e7f029-82cc-46f5-83e8-34b7d056ce32\"",
-                        "description": "ID курса",
+                        "format": "uuid",
+                        "x-example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
+                        "description": "UUID курса",
                         "name": "course_id",
                         "in": "query",
                         "required": true
@@ -446,7 +590,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Записывает пользователя на указанный курс",
+                "description": "Преподаватель курса записывает студента по user_id или email. Если переданы оба поля, используется user_id.",
                 "consumes": [
                     "application/json"
                 ],
@@ -589,6 +733,298 @@
                 }
             }
         },
+        "/courses/course/invite": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Создаёт код приглашения. Доступно преподавателю курса",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Courses"
+                ],
+                "summary": "Создание приглашения",
+                "parameters": [
+                    {
+                        "description": "Данные",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/CreateInviteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/CreateInviteResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Доступ запрещён",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Удаляет код приглашения. Доступно преподавателю курса",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Courses"
+                ],
+                "summary": "Отзыв приглашения",
+                "parameters": [
+                    {
+                        "description": "Данные",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RevokeInviteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/RevokeInviteResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Доступ запрещён",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Приглашение не найдено",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/courses/course/join-public": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Доступно, если public = true и visibility = true. Иначе 404",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Courses"
+                ],
+                "summary": "Вступление в публичный курс",
+                "parameters": [
+                    {
+                        "description": "Данные",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/JoinPublicCourseRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/JoinPublicCourseResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Курс не найден",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Уже участник курса",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/courses/course/leave": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Текущий пользователь покидает курс. Преподаватель покинуть свой курс не может",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Courses"
+                ],
+                "summary": "Выход с курса",
+                "parameters": [
+                    {
+                        "description": "Данные",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/LeaveCourseRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/LeaveCourseResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Запись не найдена",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Преподаватель не может покинуть курс",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/courses/course/students": {
             "get": {
                 "security": [
@@ -607,8 +1043,9 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "\"a3d8e9b0-5c1f-4e9d-8c1a-2b3c4d5e6f7a\"",
-                        "description": "ID курса",
+                        "format": "uuid",
+                        "x-example": "a3d8e9b0-5c1f-4e9d-8c1a-2b3c4d5e6f7a",
+                        "description": "UUID курса",
                         "name": "course_id",
                         "in": "query",
                         "required": true
@@ -617,20 +1054,17 @@
                         "minimum": 0,
                         "type": "integer",
                         "default": 0,
-                        "description": "Начальный индекс (для пагинации)",
+                        "description": "Номер страницы с нуля",
                         "name": "index",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
-                        "maximum": 100,
-                        "minimum": 1,
+                        "minimum": 0,
                         "type": "integer",
-                        "default": 10,
-                        "description": "Лимит записей (для пагинации)",
+                        "default": 0,
+                        "description": "Число записей на страницу. При 0 список пуст",
                         "name": "limit",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -641,7 +1075,7 @@
                         }
                     },
                     "400": {
-                        "description": "Некорректыные параметр",
+                        "description": "Некорректные параметры запроса",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -654,12 +1088,6 @@
                     },
                     "403": {
                         "description": "Доступ запрещён",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Курс не найден",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -761,7 +1189,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает список курсов с возможностью фильтрации по пользователю",
+                "description": "Возвращает все курсы, где текущий пользователь учитель или студент",
                 "produces": [
                     "application/json"
                 ],
@@ -866,6 +1294,161 @@
                 }
             }
         },
+        "/courses/join": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Записывает текущего пользователя на курс по коду приглашения",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Courses"
+                ],
+                "summary": "Вступление по коду",
+                "parameters": [
+                    {
+                        "description": "Код приглашения",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/JoinByCodeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/JoinByCodeResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Код не найден",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Уже участник курса",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "410": {
+                        "description": "Приглашение истекло",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/courses/public": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Курсы с public = true и visibility = true, от новых к старым. is_member показывает, что пользователь уже участник",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Courses"
+                ],
+                "summary": "Каталог публичных курсов",
+                "parameters": [
+                    {
+                        "minimum": 0,
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Номер страницы с нуля",
+                        "name": "index",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 0,
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Размер страницы от 1 до 100. Значение 0 использует размер 20",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Поиск по подстроке в названии",
+                        "name": "q",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ListPublicCoursesResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/courses/student-courses": {
             "get": {
                 "security": [
@@ -873,7 +1456,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает список курсов, на которые записан студент",
+                "description": "Возвращает курсы, на которые записан текущий пользователь",
                 "produces": [
                     "application/json"
                 ],
@@ -922,7 +1505,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает список курсов, которые ведет преподаватель",
+                "description": "Возвращает курсы, которые ведёт текущий пользователь",
                 "produces": [
                     "application/json"
                 ],
@@ -971,7 +1554,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Создает новый урок в курсе",
+                "description": "Преподаватель создаёт урок в своём курсе. Содержание передаётся в поле content.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1018,6 +1601,12 @@
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
+                    "404": {
+                        "description": "Не найдено",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Внутренняя ошибка сервера",
                         "schema": {
@@ -1041,9 +1630,6 @@
                     }
                 ],
                 "description": "Возвращает детальную информацию об уроке",
-                "consumes": [
-                    "application/json"
-                ],
                 "produces": [
                     "application/json"
                 ],
@@ -1054,8 +1640,9 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "\"94f9a22f-3a83-4591-a988-7aa3f0ec6eb0\"",
-                        "description": "ID урока",
+                        "format": "uuid",
+                        "x-example": "94f9a22f-3a83-4591-a988-7aa3f0ec6eb0",
+                        "description": "UUID урока",
                         "name": "lesson_id",
                         "in": "query",
                         "required": true
@@ -1155,6 +1742,12 @@
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
+                    "403": {
+                        "description": "Недостаточно прав",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
                     "404": {
                         "description": "Урок не найден",
                         "schema": {
@@ -1183,7 +1776,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Обновляет информацию об уроке",
+                "description": "Преподаватель обновляет название или содержание урока. Новое содержание передаётся в поле description. В ответе возвращается обновлённый урок.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1224,6 +1817,12 @@
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
+                    "403": {
+                        "description": "Недостаточно прав",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
                     "404": {
                         "description": "Урок не найден",
                         "schema": {
@@ -1252,7 +1851,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает список уроков с возможностью фильтрации по курсу",
+                "description": "Возвращает уроки указанного курса для его участника.",
                 "produces": [
                     "application/json"
                 ],
@@ -1263,8 +1862,9 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "\"6994aefe-6815-476b-bdc0-2ae5c4d0c18e\"",
-                        "description": "ID курса",
+                        "format": "uuid",
+                        "x-example": "6994aefe-6815-476b-bdc0-2ae5c4d0c18e",
+                        "description": "UUID курса",
                         "name": "course_id",
                         "in": "query",
                         "required": true
@@ -1289,8 +1889,8 @@
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
-                    "404": {
-                        "description": "Курс не найден",
+                    "403": {
+                        "description": "Недостаточно прав",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -1337,7 +1937,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Создает новую задачу в курсе",
+                "description": "Преподаватель создаёт задание в уроке своего курса. По умолчанию создаётся задание типа checkbox. Для lab передайте lab и положительный max_score. В lab укажите template, image и содержимое check_script. Каталог шаблонов и образов доступен через GET /api/tasks/lab/templates, состояние подготовки через GET /api/tasks/lab.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1384,8 +1984,357 @@
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
+                    "404": {
+                        "description": "Не найдено",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Внутренняя ошибка",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/tasks/lab": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Возвращает конфигурацию и состояние подготовки текущей версии. Преподавателю также доступны скрипты и диагностика подготовки. Студент может отправить решение при состоянии ready.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tasks"
+                ],
+                "summary": "Конфигурация лабораторной работы",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "x-example": "5a430d16-851d-45a9-b55b-15838785adea",
+                        "description": "UUID задания",
+                        "name": "task_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/LabDetails"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Доступ запрещён",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Лабораторная работа не найдена",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/tasks/lab/attempts": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Возвращает попытки от новых к старым. Студент видит свои попытки, преподаватель курса видит попытки всех студентов. Во время проверки для отображения прогресса доступны phase, test_number и test_total. Итоговый балл по шкале задания доступен через GET /api/tasks/student-tasks или GET /api/tasks/student-statuses.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tasks"
+                ],
+                "summary": "История попыток лабораторной работы",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "x-example": "5a430d16-851d-45a9-b55b-15838785adea",
+                        "description": "UUID задания",
+                        "name": "task_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/LabAttemptsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Доступ запрещён",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Лабораторная работа не найдена",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/tasks/lab/checkpoint/reset": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Преподаватель ставит подготовку следующей версии стенда в очередь. Ответ содержит номер новой версии и состояние not_prepared. Текущие попытки сохраняют свою версию. Новые сдачи доступны после перехода новой версии в ready.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tasks"
+                ],
+                "summary": "Пересоздание контрольной точки лабораторной работы",
+                "parameters": [
+                    {
+                        "description": "UUID задания",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/GetTaskRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ResetLabCheckpointResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Доступ запрещён",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Лабораторная работа не найдена",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/tasks/lab/submit": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Студент отправляет URL публичного репозитория GitHub и при необходимости SHA коммита и содержимое .env. В корне репозитория требуется Makefile с целью make start. Ответ 202 означает, что попытка поставлена в очередь. Статус попытки доступен через GET /api/tasks/lab/attempts.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tasks"
+                ],
+                "summary": "Сдача лабораторной работы",
+                "parameters": [
+                    {
+                        "description": "Данные для сдачи лабораторной работы",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/SubmitLabRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/LabAttempt"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Доступ запрещён",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Лабораторная работа не найдена",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Стенд не готов или уже есть активная попытка",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/tasks/lab/templates": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Возвращает шаблоны и список доступных базовых образов для каждого шаблона.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tasks"
+                ],
+                "summary": "Каталог шаблонов лабораторных работ",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/LabTemplatesResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -1406,7 +2355,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает статусы выполнения задачи для студентов",
+                "description": "Преподаватель получает отметки completed и выставленные баллы студентов курса по заданию. Поле score появляется после выставления балла. История лабораторных попыток доступна через GET /api/tasks/lab/attempts.",
                 "produces": [
                     "application/json"
                 ],
@@ -1417,8 +2366,9 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "\"21dad0c3-dcea-4c19-b501-fb2fe888f683\"",
-                        "description": "ID задачи",
+                        "format": "uuid",
+                        "x-example": "5a430d16-851d-45a9-b55b-15838785adea",
+                        "description": "UUID задания",
                         "name": "task_id",
                         "in": "query",
                         "required": true
@@ -1477,10 +2427,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает список задач для конкретного студента",
-                "consumes": [
-                    "application/json"
-                ],
+                "description": "Возвращает задания курса и результаты текущего студента. У checkbox отметка меняется через PATCH /api/tasks/task/changestatus. Для lab данные о попытках доступны через GET /api/tasks/lab/attempts.",
                 "produces": [
                     "application/json"
                 ],
@@ -1491,11 +2438,20 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
-                        "description": "Идентификатор курса",
+                        "format": "uuid",
+                        "x-example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
+                        "description": "UUID курса",
                         "name": "course_id",
                         "in": "query",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "x-example": "94f9a22f-3a83-4591-a988-7aa3f0ec6eb0",
+                        "description": "UUID урока для фильтрации",
+                        "name": "lesson_id",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1517,8 +2473,8 @@
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
-                    "404": {
-                        "description": "Студент не найден",
+                    "403": {
+                        "description": "Недостаточно прав",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -1545,7 +2501,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает детальную информацию о задаче в рамках курса",
+                "description": "Возвращает условие и тип задания. Конфигурация лабораторной работы доступна через GET /api/tasks/lab.",
                 "produces": [
                     "application/json"
                 ],
@@ -1556,8 +2512,9 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "\"5a430d16-851d-45a9-b55b-15838785adea\"",
-                        "description": "ID задачи",
+                        "format": "uuid",
+                        "x-example": "5a430d16-851d-45a9-b55b-15838785adea",
+                        "description": "UUID задания",
                         "name": "task_id",
                         "in": "query",
                         "required": true
@@ -1616,7 +2573,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Обновляет статус выполнения задачи студентом",
+                "description": "Текущий студент меняет отметку выполнения задания типа checkbox. Поле completed принимает true или false. При отсутствии поля используется false.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1657,8 +2614,20 @@
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
+                    "403": {
+                        "description": "Недостаточно прав",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
                     "404": {
                         "description": "Задача не найдена",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Выполнение лабораторной работы определяется оценкой",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -1726,8 +2695,95 @@
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
+                    "403": {
+                        "description": "Недостаточно прав",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
                     "404": {
                         "description": "Задача не найдена",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Сервис недоступен",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/tasks/task/grade": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Преподаватель курса выставляет балл от 0 до максимума задания и отметку completed. Ручная оценка лабораторной работы имеет приоритет над автоматической.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tasks"
+                ],
+                "summary": "Выставление оценки за задание",
+                "parameters": [
+                    {
+                        "description": "Оценка студента",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/GradeTaskRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/TaskStatus"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректные данные",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Требуется авторизация",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Доступ запрещён",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Задание не найдено или студент не записан на курс",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "У задания не задан максимальный балл",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -1754,7 +2810,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Обновляет информацию о задаче",
+                "description": "Преподаватель обновляет название, описание или максимальный балл задания. Ответ 200 содержит пустой JSON-объект.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1795,8 +2851,20 @@
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
+                    "403": {
+                        "description": "Недостаточно прав",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
                     "404": {
                         "description": "Задача не найдена",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Новый максимум ниже уже выставленного балла",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -1824,9 +2892,6 @@
                     }
                 ],
                 "description": "Возвращает список задач курса для учителя",
-                "consumes": [
-                    "application/json"
-                ],
                 "produces": [
                     "application/json"
                 ],
@@ -1837,11 +2902,20 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
-                        "description": "Идентификатор курса",
+                        "format": "uuid",
+                        "x-example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
+                        "description": "UUID курса",
                         "name": "course_id",
                         "in": "query",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "x-example": "94f9a22f-3a83-4591-a988-7aa3f0ec6eb0",
+                        "description": "UUID урока для фильтрации",
+                        "name": "lesson_id",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1863,8 +2937,8 @@
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
-                    "404": {
-                        "description": "Курс не найден",
+                    "403": {
+                        "description": "Недостаточно прав",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -1889,36 +2963,57 @@
         "AuthLoginRequest": {
             "description": "Содержит учетные данные для входа в систему",
             "type": "object",
+            "required": [
+                "email",
+                "password"
+            ],
             "properties": {
                 "email": {
                     "description": "Email пользователя",
                     "type": "string",
+                    "format": "email",
                     "x-order": "0",
                     "example": "user@example.com"
                 },
                 "password": {
                     "description": "Пароль пользователя",
                     "type": "string",
+                    "format": "password",
                     "x-order": "1",
                     "example": "Qwerty123!"
                 }
             }
         },
         "AuthLoginResponse": {
-            "description": "Возвращает пару access/refresh токенов для аутентификации",
+            "description": "Возвращает пару access/refresh токенов, время истечения и данные пользователя",
             "type": "object",
             "properties": {
-                "refresh_token": {
-                    "description": "Токен для обновления access токена",
-                    "type": "string",
-                    "x-order": "0",
-                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
-                },
                 "access_token": {
                     "description": "Токен для доступа к API",
                     "type": "string",
-                    "x-order": "1",
+                    "x-order": "0",
                     "example": "eyJhbG..."
+                },
+                "refresh_token": {
+                    "description": "Токен для обновления access токена",
+                    "type": "string",
+                    "x-order": "1",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "expires_in": {
+                    "description": "Время жизни access токена в секундах",
+                    "type": "integer",
+                    "x-order": "2",
+                    "example": 3600
+                },
+                "user": {
+                    "description": "Данные текущего пользователя",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/User"
+                        }
+                    ],
+                    "x-order": "3"
                 }
             }
         },
@@ -1935,12 +3030,15 @@
             }
         },
         "AuthLogoutResponse": {
-            "description": "Пустой ответ, указывающий на успешный выход",
+            "description": "Пустой JSON-объект, подтверждающий выход",
             "type": "object"
         },
         "AuthRefreshRequest": {
             "description": "Содержит refresh токен для получения нового access токена",
             "type": "object",
+            "required": [
+                "refresh_token"
+            ],
             "properties": {
                 "refresh_token": {
                     "description": "Действующий refresh токен",
@@ -1953,6 +3051,9 @@
         "AuthRefreshResponse": {
             "description": "Возвращает новый access токен",
             "type": "object",
+            "required": [
+                "access_token"
+            ],
             "properties": {
                 "access_token": {
                     "description": "Новый access токен",
@@ -1965,10 +3066,17 @@
         "AuthRegisterRequest": {
             "description": "Содержит данные, необходимые для создания нового пользователя",
             "type": "object",
+            "required": [
+                "email",
+                "first_name",
+                "last_name",
+                "password"
+            ],
             "properties": {
                 "email": {
                     "description": "Email пользователя",
                     "type": "string",
+                    "format": "email",
                     "x-order": "0",
                     "example": "user@example.com"
                 },
@@ -1987,6 +3095,7 @@
                 "password": {
                     "description": "Пароль",
                     "type": "string",
+                    "format": "password",
                     "x-order": "3",
                     "example": "Qwerty123!"
                 }
@@ -2033,22 +3142,39 @@
                     "example": "Иванов"
                 },
                 "is_superuser": {
-                    "description": "Признак администратора",
+                    "description": "Признак суперпользователя",
                     "type": "boolean",
                     "x-order": "4",
                     "example": false
+                },
+                "role": {
+                    "description": "Роль: user, moderator, admin, superuser",
+                    "type": "string",
+                    "x-order": "5",
+                    "example": "user"
                 }
             }
         },
         "ChangeStatusTaskRequest": {
             "description": "Позволяет изменить статус выполнения задания",
             "type": "object",
+            "required": [
+                "task_id"
+            ],
             "properties": {
                 "task_id": {
                     "description": "ID задания",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "completed": {
+                    "description": "Статус выполнения задания",
+                    "type": "boolean",
+                    "default": false,
+                    "x-order": "1",
+                    "example": true
                 }
             }
         },
@@ -2085,7 +3211,7 @@
                     "example": "Базовый курс по алгоритмам и структурам данных"
                 },
                 "visibility": {
-                    "description": "Видимость курса для студентов",
+                    "description": "Курс виден ученикам. false — курс скрыт (черновик), его видит только учитель",
                     "type": "boolean",
                     "x-order": "4",
                     "example": true
@@ -2101,6 +3227,12 @@
                     "type": "string",
                     "x-order": "6",
                     "example": "2023-12-31T23:59:59Z"
+                },
+                "public": {
+                    "description": "Курс открыт для всех: любой авторизованный пользователь видит его в каталоге и может вступить без приглашения",
+                    "type": "boolean",
+                    "x-order": "7",
+                    "example": false
                 }
             }
         },
@@ -2161,6 +3293,10 @@
         "CreateCourseRequest": {
             "description": "Параметры для создания нового курса",
             "type": "object",
+            "required": [
+                "description",
+                "title"
+            ],
             "properties": {
                 "title": {
                     "description": "Название курса",
@@ -2175,7 +3311,7 @@
                     "example": "Базовый курс по алгоритмам"
                 },
                 "visibility": {
-                    "description": "Видимость курса",
+                    "description": "Курс виден ученикам (по умолчанию true). false — черновик, виден только учителю",
                     "type": "boolean",
                     "x-order": "3",
                     "example": true
@@ -2191,6 +3327,12 @@
                     "type": "string",
                     "x-order": "5",
                     "example": "2023-12-31T23:59:59Z"
+                },
+                "public": {
+                    "description": "Курс открыт для всех (по умолчанию false)",
+                    "type": "boolean",
+                    "x-order": "6",
+                    "example": false
                 }
             }
         },
@@ -2208,13 +3350,60 @@
                 }
             }
         },
-        "CreateLessonRequest": {
-            "description": "Параметры для создания нового занятия в курсе",
+        "CreateInviteRequest": {
+            "description": "Создаёт код приглашения на курс",
             "type": "object",
+            "required": [
+                "course_id"
+            ],
             "properties": {
                 "course_id": {
                     "description": "ID курса",
                     "type": "string",
+                    "format": "uuid",
+                    "x-order": "0",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "expires_at": {
+                    "description": "Необязательный срок действия в будущем",
+                    "type": "string",
+                    "format": "date-time",
+                    "x-order": "1"
+                },
+                "max_uses": {
+                    "description": "Максимальное число использований (необязательно)",
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 1,
+                    "x-order": "2",
+                    "example": 30
+                }
+            }
+        },
+        "CreateInviteResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "description": "Код приглашения",
+                    "type": "string",
+                    "x-order": "0",
+                    "example": "a1b2c3d4e5f6a1b2c3d4e5f6"
+                }
+            }
+        },
+        "CreateLessonRequest": {
+            "description": "Параметры для создания нового занятия в курсе",
+            "type": "object",
+            "required": [
+                "content",
+                "course_id",
+                "title"
+            ],
+            "properties": {
+                "course_id": {
+                    "description": "ID курса",
+                    "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
@@ -2247,10 +3436,17 @@
         "CreateTaskRequest": {
             "description": "Параметры для создания нового задания в курсе",
             "type": "object",
+            "required": [
+                "course_id",
+                "description",
+                "lesson_id",
+                "title"
+            ],
             "properties": {
                 "course_id": {
                     "description": "ID курса",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
@@ -2265,16 +3461,49 @@
                     "type": "string",
                     "x-order": "2",
                     "example": "Реализовать алгоритм сортировки"
+                },
+                "lesson_id": {
+                    "description": "ID урока этого курса (обязательно)",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-order": "3",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "lab": {
+                    "description": "Обязательная конфигурация для lab.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/LabConfig"
+                        }
+                    ]
+                },
+                "max_score": {
+                    "description": "Обязательный максимальный балл для lab.",
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 1
+                },
+                "task_type": {
+                    "type": "string",
+                    "default": "checkbox",
+                    "enum": [
+                        "checkbox",
+                        "lab"
+                    ]
                 }
             }
         },
         "CreateTaskResponse": {
             "description": "Возвращает ID созданного задания",
             "type": "object",
+            "required": [
+                "task_id"
+            ],
             "properties": {
                 "task_id": {
                     "description": "ID созданного задания",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 }
@@ -2283,10 +3512,14 @@
         "DeleteCourseRequest": {
             "description": "Требует ID курса для удаления",
             "type": "object",
+            "required": [
+                "course_id"
+            ],
             "properties": {
                 "course_id": {
                     "description": "ID удаляемого курса",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 }
@@ -2307,12 +3540,16 @@
             }
         },
         "DeleteLessonRequest": {
-            "description": "Требует ID курса и ID занятия для удаления",
+            "description": "Удаляет занятие по его ID",
             "type": "object",
+            "required": [
+                "lesson_id"
+            ],
             "properties": {
                 "lesson_id": {
                     "description": "ID занятия",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 }
@@ -2323,12 +3560,16 @@
             "type": "object"
         },
         "DeleteTaskRequest": {
-            "description": "Требует ID курса и задания для удаления",
+            "description": "Удаляет задание по его UUID",
             "type": "object",
+            "required": [
+                "task_id"
+            ],
             "properties": {
                 "task_id": {
                     "description": "ID задания",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 }
@@ -2341,18 +3582,30 @@
         "EnrollUserRequest": {
             "description": "Добавляет студента на курс",
             "type": "object",
+            "required": [
+                "course_id"
+            ],
             "properties": {
                 "course_id": {
                     "description": "ID курса",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
                 "user_id": {
-                    "description": "ID студента",
+                    "description": "ID студента (либо user_id, либо email)",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "1",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "email": {
+                    "description": "Email студента (альтернатива user_id)",
+                    "type": "string",
+                    "format": "email",
+                    "x-order": "2",
+                    "example": "student@example.com"
                 }
             }
         },
@@ -2371,16 +3624,16 @@
             }
         },
         "ErrorResponse": {
-            "description": "Cтандартизированный формат всех ошибок в API.",
+            "description": "Тело любой ошибки API. Поле code совпадает с HTTP-статусом ответа.",
             "type": "object",
             "properties": {
                 "code": {
-                    "description": "Код ошибки (HTTP статус код)",
+                    "description": "HTTP статус код",
                     "type": "integer",
                     "example": 400
                 },
                 "message": {
-                    "description": "Сообщение об ошибке",
+                    "description": "Человекочитаемое сообщение",
                     "type": "string",
                     "example": "Bad request"
                 }
@@ -2389,16 +3642,22 @@
         "ExpelUserRequest": {
             "description": "Удаляет студента с курса",
             "type": "object",
+            "required": [
+                "course_id",
+                "user_id"
+            ],
             "properties": {
                 "course_id": {
                     "description": "ID курса",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
                 "user_id": {
                     "description": "ID студента",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "1",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 }
@@ -2437,7 +3696,7 @@
             "type": "object",
             "properties": {
                 "index": {
-                    "description": "Текущий индекс",
+                    "description": "Номер страницы из запроса плюс число возвращённых студентов",
                     "type": "integer",
                     "x-order": "0",
                     "example": 0
@@ -2490,6 +3749,9 @@
         "GetLessonsResponse": {
             "description": "Содержит массив занятий в курсе",
             "type": "object",
+            "required": [
+                "lessons"
+            ],
             "properties": {
                 "lessons": {
                     "description": "Массив занятий",
@@ -2504,6 +3766,9 @@
         "GetStudentStatusesResponse": {
             "description": "Содержит статусы выполнения задания студентами",
             "type": "object",
+            "required": [
+                "statuses"
+            ],
             "properties": {
                 "statuses": {
                     "description": "Массив статусов",
@@ -2515,9 +3780,28 @@
                 }
             }
         },
+        "GetTaskRequest": {
+            "description": "Идентифицирует задание по его UUID",
+            "type": "object",
+            "required": [
+                "task_id"
+            ],
+            "properties": {
+                "task_id": {
+                    "description": "ID задания",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-order": "0",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                }
+            }
+        },
         "GetTaskResponse": {
             "description": "Возвращает полные данные задания",
             "type": "object",
+            "required": [
+                "task"
+            ],
             "properties": {
                 "task": {
                     "description": "Объект задания",
@@ -2533,6 +3817,9 @@
         "GetTasksForStudentResponse": {
             "description": "Содержит задания с информацией о статусе выполнения",
             "type": "object",
+            "required": [
+                "tasks"
+            ],
             "properties": {
                 "tasks": {
                     "description": "Массив заданий со статусами",
@@ -2547,6 +3834,9 @@
         "GetTasksResponse": {
             "description": "Содержит массив заданий в курсе",
             "type": "object",
+            "required": [
+                "tasks"
+            ],
             "properties": {
                 "tasks": {
                     "description": "Массив заданий",
@@ -2554,6 +3844,440 @@
                     "items": {
                         "$ref": "#/definitions/Task"
                     },
+                    "x-order": "0"
+                }
+            }
+        },
+        "GradeTaskRequest": {
+            "type": "object",
+            "required": [
+                "completed",
+                "score",
+                "student_id",
+                "task_id"
+            ],
+            "properties": {
+                "completed": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "score": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0,
+                    "example": 0
+                },
+                "student_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "21dad0c3-dcea-4c19-b501-fb2fe888f683"
+                },
+                "task_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "5a430d16-851d-45a9-b55b-15838785adea"
+                }
+            }
+        },
+        "JoinByCodeRequest": {
+            "type": "object",
+            "required": [
+                "code"
+            ],
+            "properties": {
+                "code": {
+                    "description": "Код приглашения",
+                    "type": "string",
+                    "x-order": "0",
+                    "example": "a1b2c3d4e5f6a1b2c3d4e5f6"
+                }
+            }
+        },
+        "JoinByCodeResponse": {
+            "type": "object",
+            "properties": {
+                "enrollment": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/CourseEnrollment"
+                        }
+                    ],
+                    "x-order": "0"
+                }
+            }
+        },
+        "JoinPublicCourseRequest": {
+            "type": "object",
+            "required": [
+                "course_id"
+            ],
+            "properties": {
+                "course_id": {
+                    "description": "ID курса",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-order": "0",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                }
+            }
+        },
+        "JoinPublicCourseResponse": {
+            "type": "object",
+            "properties": {
+                "enrollment": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/CourseEnrollment"
+                        }
+                    ],
+                    "x-order": "0"
+                }
+            }
+        },
+        "LabAttempt": {
+            "type": "object",
+            "required": [
+                "attempt_id",
+                "checkpoint_version",
+                "repository_url",
+                "status",
+                "student_id",
+                "submitted_at",
+                "task_id"
+            ],
+            "properties": {
+                "attempt_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "checkpoint_version": {
+                    "description": "Версия стенда, закреплённая за попыткой.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 1
+                },
+                "max_score": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "message": {
+                    "description": "Диагностика, доступная преподавателю, если получена от Runner.",
+                    "type": "string"
+                },
+                "phase": {
+                    "description": "Фаза выполнения. Номер и количество тестов появляются после первого события о тесте.",
+                    "type": "string",
+                    "enum": [
+                        "loading",
+                        "starting",
+                        "checking"
+                    ]
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "repository_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "example": "https://github.com/student/solution"
+                },
+                "revision": {
+                    "description": "SHA в нижнем регистре. При проверке HEAD появляется после определения коммита.",
+                    "type": "string",
+                    "maxLength": 40,
+                    "minLength": 40
+                },
+                "score": {
+                    "description": "Балл проверяющего скрипта. Итоговый балл задания доступен в списке заданий или статусов студентов.",
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "queued",
+                        "running",
+                        "passed",
+                        "failed",
+                        "error"
+                    ],
+                    "example": "queued"
+                },
+                "student_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "submitted_at": {
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "task_id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "test_number": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "test_total": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "verdict": {
+                    "description": "Итоговый код. OK означает завершённую проверку, RE ошибку выполнения, TL превышение лимита времени.",
+                    "type": "string",
+                    "enum": [
+                        "OK",
+                        "RE",
+                        "TL"
+                    ]
+                }
+            }
+        },
+        "LabAttemptsResponse": {
+            "type": "object",
+            "required": [
+                "attempts"
+            ],
+            "properties": {
+                "attempts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/LabAttempt"
+                    }
+                }
+            }
+        },
+        "LabConfig": {
+            "type": "object",
+            "required": [
+                "image",
+                "template"
+            ],
+            "properties": {
+                "check_script": {
+                    "description": "Содержимое check.py в UTF-8, до 64 КиБ. При создании lab обязательно. В ответе доступно преподавателю.",
+                    "type": "string",
+                    "maxLength": 65536,
+                    "minLength": 1
+                },
+                "image": {
+                    "description": "Базовый образ из каталога GET /api/tasks/lab/templates.",
+                    "type": "string",
+                    "example": "ubuntu-24.04.img"
+                },
+                "network": {
+                    "description": "Профиль isolated разрешает связь worker и checker. Профиль nat добавляет исходящий доступ IPv4.",
+                    "type": "string",
+                    "default": "isolated",
+                    "enum": [
+                        "isolated",
+                        "nat"
+                    ]
+                },
+                "packages": {
+                    "description": "До 50 имён APT-пакетов для установки при подготовке контрольной точки.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "curl",
+                        "make"
+                    ]
+                },
+                "setup_script": {
+                    "description": "Содержимое setup.sh в UTF-8, до 64 КиБ. В ответе доступно преподавателю.",
+                    "type": "string",
+                    "maxLength": 65536
+                },
+                "template": {
+                    "type": "string",
+                    "enum": [
+                        "virtual-machines"
+                    ],
+                    "example": "virtual-machines"
+                },
+                "timeout_seconds": {
+                    "description": "Лимит времени попытки в секундах. При превышении возвращается TL.",
+                    "type": "integer",
+                    "format": "int32",
+                    "default": 900,
+                    "minimum": 1
+                },
+                "worker_image": {
+                    "description": "Имя дополнительного образа для worker из того же каталога образов.",
+                    "type": "string"
+                }
+            }
+        },
+        "LabDetails": {
+            "type": "object",
+            "required": [
+                "checkpoint_version",
+                "image",
+                "max_score",
+                "provisioning_status",
+                "template"
+            ],
+            "properties": {
+                "check_script": {
+                    "description": "Содержимое check.py в UTF-8, до 64 КиБ. При создании lab обязательно. В ответе доступно преподавателю.",
+                    "type": "string",
+                    "maxLength": 65536,
+                    "minLength": 1
+                },
+                "checkpoint_version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 1
+                },
+                "image": {
+                    "description": "Базовый образ из каталога GET /api/tasks/lab/templates.",
+                    "type": "string",
+                    "example": "ubuntu-24.04.img"
+                },
+                "max_score": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 20
+                },
+                "network": {
+                    "description": "Профиль isolated разрешает связь worker и checker. Профиль nat добавляет исходящий доступ IPv4.",
+                    "type": "string",
+                    "default": "isolated",
+                    "enum": [
+                        "isolated",
+                        "nat"
+                    ]
+                },
+                "packages": {
+                    "description": "До 50 имён APT-пакетов для установки при подготовке контрольной точки.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "curl",
+                        "make"
+                    ]
+                },
+                "provisioning_message": {
+                    "description": "Сообщение диагностики для преподавателя, если доступно.",
+                    "type": "string"
+                },
+                "provisioning_reason": {
+                    "description": "Код причины сбоя подготовки для преподавателя.",
+                    "type": "string"
+                },
+                "provisioning_stage": {
+                    "description": "Этап подготовки, доступный преподавателю при ошибке.",
+                    "type": "string"
+                },
+                "provisioning_status": {
+                    "description": "Состояние подготовки текущей версии. Состояние ready разрешает сдачу, error означает ошибку подготовки.",
+                    "type": "string",
+                    "enum": [
+                        "not_prepared",
+                        "preparing",
+                        "worker_ready",
+                        "checker_ready",
+                        "ready",
+                        "error"
+                    ],
+                    "example": "ready"
+                },
+                "setup_script": {
+                    "description": "Содержимое setup.sh в UTF-8, до 64 КиБ. В ответе доступно преподавателю.",
+                    "type": "string",
+                    "maxLength": 65536
+                },
+                "template": {
+                    "type": "string",
+                    "enum": [
+                        "virtual-machines"
+                    ],
+                    "example": "virtual-machines"
+                },
+                "timeout_seconds": {
+                    "description": "Лимит времени попытки в секундах. При превышении возвращается TL.",
+                    "type": "integer",
+                    "format": "int32",
+                    "default": 900,
+                    "minimum": 1
+                },
+                "worker_image": {
+                    "description": "Имя дополнительного образа для worker из того же каталога образов.",
+                    "type": "string"
+                }
+            }
+        },
+        "LabTemplate": {
+            "type": "object",
+            "required": [
+                "id",
+                "images",
+                "title"
+            ],
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "example": "virtual-machines"
+                },
+                "images": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "ubuntu-24.04.img"
+                    ]
+                },
+                "title": {
+                    "type": "string",
+                    "example": "Virtual Machines"
+                }
+            }
+        },
+        "LabTemplatesResponse": {
+            "type": "object",
+            "required": [
+                "templates"
+            ],
+            "properties": {
+                "templates": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/LabTemplate"
+                    }
+                }
+            }
+        },
+        "LeaveCourseRequest": {
+            "description": "Текущий пользователь покидает курс",
+            "type": "object",
+            "required": [
+                "course_id"
+            ],
+            "properties": {
+                "course_id": {
+                    "description": "ID курса",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-order": "0",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                }
+            }
+        },
+        "LeaveCourseResponse": {
+            "type": "object",
+            "properties": {
+                "enrollment": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/CourseEnrollment"
+                        }
+                    ],
                     "x-order": "0"
                 }
             }
@@ -2594,31 +4318,141 @@
                 }
             }
         },
+        "ListPublicCoursesResponse": {
+            "type": "object",
+            "properties": {
+                "courses": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/PublicCourse"
+                    },
+                    "x-order": "0"
+                },
+                "total": {
+                    "description": "Всего подходящих курсов",
+                    "type": "integer",
+                    "x-order": "1",
+                    "example": 42
+                }
+            }
+        },
         "Pong": {
             "description": "Используется для health-check и проверки доступности сервера",
             "type": "object",
             "properties": {
+                "code": {
+                    "description": "Статус код ответа сервера",
+                    "type": "integer",
+                    "x-order": "0",
+                    "example": 200
+                },
                 "message": {
                     "description": "Сообщение-ответ сервера",
                     "type": "string",
                     "x-order": "1",
                     "example": "Pong!"
-                },
-                "code": {
-                    "description": "Статус код ответа сервера",
-                    "type": "integer",
-                    "x-orders": "0",
-                    "example": 200
                 }
             }
+        },
+        "PublicCourse": {
+            "description": "Краткие данные курса для каталога",
+            "type": "object",
+            "properties": {
+                "course_id": {
+                    "type": "string",
+                    "x-order": "0",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "teacher_id": {
+                    "type": "string",
+                    "x-order": "1",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "title": {
+                    "type": "string",
+                    "x-order": "2",
+                    "example": "Основы программирования"
+                },
+                "description": {
+                    "type": "string",
+                    "x-order": "3",
+                    "example": "Базовый курс по алгоритмам"
+                },
+                "start_time": {
+                    "type": "string",
+                    "x-order": "4"
+                },
+                "end_time": {
+                    "type": "string",
+                    "x-order": "5"
+                },
+                "is_member": {
+                    "description": "Пользователь уже участник курса (учитель или студент)",
+                    "type": "boolean",
+                    "x-order": "6",
+                    "example": false
+                }
+            }
+        },
+        "ResetLabCheckpointResponse": {
+            "type": "object",
+            "required": [
+                "checkpoint_version",
+                "provisioning_status"
+            ],
+            "properties": {
+                "checkpoint_version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 2
+                },
+                "provisioning_status": {
+                    "type": "string",
+                    "enum": [
+                        "not_prepared"
+                    ],
+                    "example": "not_prepared"
+                }
+            }
+        },
+        "RevokeInviteRequest": {
+            "type": "object",
+            "required": [
+                "code",
+                "course_id"
+            ],
+            "properties": {
+                "course_id": {
+                    "description": "ID курса",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-order": "0",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "code": {
+                    "description": "Код приглашения",
+                    "type": "string",
+                    "x-order": "1",
+                    "example": "a1b2c3d4e5f6a1b2c3d4e5f6"
+                }
+            }
+        },
+        "RevokeInviteResponse": {
+            "type": "object"
         },
         "StudentTask": {
             "description": "Расширенная информация о задании с указанием статуса выполнения",
             "type": "object",
+            "required": [
+                "completed",
+                "task_id",
+                "task_type"
+            ],
             "properties": {
                 "task_id": {
                     "description": "Уникальный идентификатор задания",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
@@ -2651,16 +4485,77 @@
                     "type": "string",
                     "x-order": "5",
                     "example": "2023-01-15T10:00:00Z"
+                },
+                "lesson_id": {
+                    "description": "Идентификатор урока",
+                    "type": "string",
+                    "x-order": "6",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "max_score": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 1
+                },
+                "score": {
+                    "description": "Итоговый балл. Отсутствует до выставления оценки.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "example": 0
+                },
+                "task_type": {
+                    "type": "string",
+                    "enum": [
+                        "checkbox",
+                        "lab"
+                    ],
+                    "example": "checkbox"
+                }
+            }
+        },
+        "SubmitLabRequest": {
+            "type": "object",
+            "required": [
+                "repository_url",
+                "task_id"
+            ],
+            "properties": {
+                "env_file": {
+                    "description": "Содержимое файла .env в UTF-8, до 16 КиБ.",
+                    "type": "string",
+                    "maxLength": 16384
+                },
+                "repository_url": {
+                    "description": "HTTPS URL публичного репозитория GitHub.",
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 2048,
+                    "example": "https://github.com/student/solution"
+                },
+                "revision": {
+                    "description": "SHA коммита из 40 шестнадцатеричных символов. При пустом значении Runner использует HEAD.",
+                    "type": "string",
+                    "maxLength": 40
+                },
+                "task_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "5a430d16-851d-45a9-b55b-15838785adea"
                 }
             }
         },
         "Task": {
             "description": "Полная информация о задании в курсе",
             "type": "object",
+            "required": [
+                "task_id",
+                "task_type"
+            ],
             "properties": {
                 "task_id": {
                     "description": "Уникальный идентификатор задания",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
@@ -2687,16 +4582,41 @@
                     "type": "string",
                     "x-order": "4",
                     "example": "2023-01-15T10:00:00Z"
+                },
+                "lesson_id": {
+                    "description": "Идентификатор урока (задание всегда принадлежит уроку)",
+                    "type": "string",
+                    "x-order": "5",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "max_score": {
+                    "description": "Максимальный балл, если задан.",
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 1
+                },
+                "task_type": {
+                    "type": "string",
+                    "enum": [
+                        "checkbox",
+                        "lab"
+                    ],
+                    "example": "checkbox"
                 }
             }
         },
         "TaskStatus": {
             "description": "Информация о выполнении задания конкретным студентом",
             "type": "object",
+            "required": [
+                "completed",
+                "student_id"
+            ],
             "properties": {
                 "student_id": {
                     "description": "ID студента",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "1",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
@@ -2705,16 +4625,31 @@
                     "type": "boolean",
                     "x-order": "2",
                     "example": true
+                },
+                "max_score": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 1
+                },
+                "score": {
+                    "description": "Итоговый балл. Значение 0 означает выставленную оценку.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "example": 0
                 }
             }
         },
         "UpdateCourseRequest": {
             "description": "Позволяет частично обновить данные курса",
             "type": "object",
+            "required": [
+                "course_id"
+            ],
             "properties": {
                 "course_id": {
                     "description": "ID обновляемого курса",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
@@ -2731,7 +4666,7 @@
                     "example": "Расширенный курс"
                 },
                 "visibility": {
-                    "description": "Новая видимость (опционально)",
+                    "description": "Новая видимость для учеников (опционально). false — скрыть курс",
                     "type": "boolean",
                     "x-order": "3",
                     "example": false
@@ -2747,6 +4682,12 @@
                     "type": "string",
                     "x-order": "5",
                     "example": "2024-06-30T23:59:59Z"
+                },
+                "public": {
+                    "description": "Открыть или закрыть курс для всех (опционально)",
+                    "type": "boolean",
+                    "x-order": "6",
+                    "example": false
                 }
             }
         },
@@ -2767,10 +4708,14 @@
         "UpdateLessonRequest": {
             "description": "Позволяет частично обновить данные занятия",
             "type": "object",
+            "required": [
+                "lesson_id"
+            ],
             "properties": {
                 "lesson_id": {
                     "description": "ID занятия",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
@@ -2789,8 +4734,11 @@
             }
         },
         "UpdateLessonResponse": {
-            "description": "Пустой ответ при успешном обновлении",
+            "description": "Возвращает обновлённое занятие",
             "type": "object",
+            "required": [
+                "lesson"
+            ],
             "properties": {
                 "lesson": {
                     "allOf": [
@@ -2802,13 +4750,35 @@
                 }
             }
         },
+        "UpdateMeRequest": {
+            "description": "Передайте хотя бы одно из полей first_name и last_name. Допустимая длина после удаления пробелов по краям составляет от 1 до 100 символов.",
+            "type": "object",
+            "properties": {
+                "first_name": {
+                    "description": "Имя (1-100 символов)",
+                    "type": "string",
+                    "x-order": "0",
+                    "example": "Иван"
+                },
+                "last_name": {
+                    "description": "Фамилия (1-100 символов)",
+                    "type": "string",
+                    "x-order": "1",
+                    "example": "Иванов"
+                }
+            }
+        },
         "UpdateTaskRequest": {
             "description": "Позволяет обновить данные задания",
             "type": "object",
+            "required": [
+                "task_id"
+            ],
             "properties": {
                 "task_id": {
                     "description": "ID задания",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
@@ -2823,12 +4793,54 @@
                     "type": "string",
                     "x-order": "2",
                     "example": "Новые требования"
+                },
+                "max_score": {
+                    "description": "Новый максимальный балл. Если поле пропущено, сохраняется прежнее значение.",
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 1
                 }
             }
         },
         "UpdateTaskResponse": {
             "description": "Пустой ответ при успешном обновлении",
             "type": "object"
+        },
+        "User": {
+            "description": "Содержит основные данные профиля пользователя",
+            "type": "object",
+            "properties": {
+                "user_id": {
+                    "description": "Уникальный идентификатор пользователя",
+                    "type": "string",
+                    "x-order": "0",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                },
+                "email": {
+                    "description": "Email пользователя",
+                    "type": "string",
+                    "x-order": "1",
+                    "example": "user@example.com"
+                },
+                "first_name": {
+                    "description": "Имя пользователя",
+                    "type": "string",
+                    "x-order": "2",
+                    "example": "Иван"
+                },
+                "last_name": {
+                    "description": "Фамилия пользователя",
+                    "type": "string",
+                    "x-order": "3",
+                    "example": "Иванов"
+                },
+                "is_superuser": {
+                    "description": "Является ли суперпользователем",
+                    "type": "boolean",
+                    "x-order": "4",
+                    "example": false
+                }
+            }
         }
     },
     "securityDefinitions": {

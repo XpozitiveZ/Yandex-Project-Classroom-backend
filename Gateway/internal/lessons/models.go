@@ -25,11 +25,11 @@ type Lesson struct {
 // @Description Параметры для создания нового занятия в курсе
 type CreateLessonRequest struct {
 	// ID курса
-	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	CourseID string `json:"course_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// Название занятия
-	Title string `json:"title" example:"Основы алгоритмов" extensions:"x-order=1"`
+	Title string `json:"title" validate:"required" example:"Основы алгоритмов" extensions:"x-order=1"`
 	// Содержание занятия
-	Content string `json:"content" example:"Подробное описание занятия..." extensions:"x-order=2"`
+	Content string `json:"content" validate:"required" example:"Подробное описание занятия..." extensions:"x-order=2"`
 } // @name CreateLessonRequest
 
 func NewCreateLessonRequest(req CreateLessonRequest) *pb.CreateLessonRequest {
@@ -54,7 +54,7 @@ func NewCreateLessonResponse(resp *pb.CreateLessonResponse) CreateLessonResponse
 }
 
 // GetLessonRequest - запрос информации о занятии
-// @Description Требует ID курса и ID занятия для получения данных
+// @Description Запрашивает занятие по его ID
 type GetLessonRequest struct {
 	// ID занятия
 	LessonID string `schema:"lesson_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
@@ -102,7 +102,7 @@ func NewGetLessonsRequest(req GetLessonsRequest) *pb.GetLessonsRequest {
 // @Description Содержит массив занятий в курсе
 type GetLessonsResponse struct {
 	// Массив занятий
-	Lessons []Lesson `json:"lessons" extensions:"x-order=0"`
+	Lessons []Lesson `json:"lessons" validate:"required" extensions:"x-order=0"`
 } // @name GetLessonsResponse
 
 func NewGetLessonsResponse(resp *pb.GetLessonsResponse) GetLessonsResponse {
@@ -127,7 +127,7 @@ func NewGetLessonsResponse(resp *pb.GetLessonsResponse) GetLessonsResponse {
 // @Description Позволяет частично обновить данные занятия
 type UpdateLessonRequest struct {
 	// ID занятия
-	LessonID string `json:"lesson_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	LessonID string `json:"lesson_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// Новое название (опционально)
 	Title *string `json:"title,omitempty" example:"Обновленное название" extensions:"x-order=1"`
 	// Новое содержание (опционально)
@@ -143,9 +143,9 @@ func NewUpdateLessonRequest(req UpdateLessonRequest) *pb.UpdateLessonRequest {
 }
 
 // UpdateLessonResponse - результат обновления
-// @Description Пустой ответ при успешном обновлении
+// @Description Возвращает обновлённое занятие
 type UpdateLessonResponse struct {
-	Lesson Lesson `json:"lesson" extensions:"x-order=0"`
+	Lesson Lesson `json:"lesson" validate:"required" extensions:"x-order=0"`
 } // @name UpdateLessonResponse
 
 func NewUpdateLessonResponse(resp *pb.UpdateLessonResponse) UpdateLessonResponse {
@@ -162,10 +162,10 @@ func NewUpdateLessonResponse(resp *pb.UpdateLessonResponse) UpdateLessonResponse
 }
 
 // DeleteLessonRequest - запрос удаления занятия
-// @Description Требует ID курса и ID занятия для удаления
+// @Description Удаляет занятие по его ID
 type DeleteLessonRequest struct {
 	// ID занятия
-	LessonID string `json:"lesson_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	LessonID string `json:"lesson_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 } // @name DeleteLessonRequest
 
 func NewDeleteLessonRequest(req DeleteLessonRequest) *pb.DeleteLessonRequest {

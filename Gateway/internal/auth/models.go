@@ -8,13 +8,13 @@ import (
 // @Description Содержит данные, необходимые для создания нового пользователя
 type RegisterRequest struct {
 	// Email пользователя
-	Email string `json:"email" example:"user@example.com" extensions:"x-order=0"`
+	Email string `json:"email" validate:"required,email" format:"email" example:"user@example.com" extensions:"x-order=0"`
 	// Имя пользователя
-	FirstName string `json:"first_name" example:"Иван" extensions:"x-order=1"`
+	FirstName string `json:"first_name" validate:"required" example:"Иван" extensions:"x-order=1"`
 	// Фамилия пользователя
-	LastName string `json:"last_name" example:"Иванов" extensions:"x-order=2"`
+	LastName string `json:"last_name" validate:"required" example:"Иванов" extensions:"x-order=2"`
 	// Пароль
-	Password string `json:"password" example:"Qwerty123!" extensions:"x-order=3"`
+	Password string `json:"password" validate:"required" format:"password" example:"Qwerty123!" extensions:"x-order=3"`
 } // @name AuthRegisterRequest
 
 func NewRegisterRequest(req RegisterRequest) *pb.RegisterRequest {
@@ -43,9 +43,9 @@ func NewRegisterResponse(resp *pb.RegisterResponse) RegisterResponse {
 // @Description Содержит учетные данные для входа в систему
 type LoginRequest struct {
 	// Email пользователя
-	Email string `json:"email" example:"user@example.com" extensions:"x-order=0"`
+	Email string `json:"email" validate:"required,email" format:"email" example:"user@example.com" extensions:"x-order=0"`
 	// Пароль пользователя
-	Password string `json:"password" example:"Qwerty123!" extensions:"x-order=1"`
+	Password string `json:"password" validate:"required" format:"password" example:"Qwerty123!" extensions:"x-order=1"`
 } // @name AuthLoginRequest
 
 func NewLoginRequest(req LoginRequest) *pb.LoginRequest {
@@ -103,7 +103,7 @@ func NewLoginResponse(resp *pb.LoginResponse) LoginResponse {
 // @Description Содержит refresh токен для получения нового access токена
 type RefreshRequest struct {
 	// Действующий refresh токен
-	RefreshToken string `json:"refresh_token" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	RefreshToken string `json:"refresh_token" validate:"required" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 } // @name AuthRefreshRequest
 
 func NewRefreshRequest(req RefreshRequest) *pb.RefreshRequest {
@@ -116,7 +116,7 @@ func NewRefreshRequest(req RefreshRequest) *pb.RefreshRequest {
 // @Description Возвращает новый access токен
 type RefreshResponse struct {
 	// Новый access токен
-	AccessToken string `json:"access_token" example:"eyJhbG..." extensions:"x-order=0"`
+	AccessToken string `json:"access_token" validate:"required" example:"eyJhbG..." extensions:"x-order=0"`
 } // @name AuthRefreshResponse
 
 func NewRefreshResponse(resp *pb.RefreshResponse) RefreshResponse {
@@ -139,7 +139,7 @@ func NewLogoutRequest(req LogoutRequest) *pb.LogoutRequest {
 }
 
 // LogoutResponse - подтверждение выхода
-// @Description Пустой ответ, указывающий на успешный выход
+// @Description Пустой JSON-объект, подтверждающий выход
 type LogoutResponse struct {
 } // @name AuthLogoutResponse
 
@@ -168,7 +168,7 @@ type GetUserInfoResponse struct {
 	FirstName string `json:"first_name" example:"Иван" extensions:"x-order=2"`
 	// Фамилия
 	LastName string `json:"last_name" example:"Иванов" extensions:"x-order=3"`
-	// Признак администратора
+	// Признак суперпользователя
 	IsSuperUser bool `json:"is_superuser" example:"false" extensions:"x-order=4"`
 	// Роль: user, moderator, admin, superuser
 	Role string `json:"role" example:"user" extensions:"x-order=5"`
@@ -186,7 +186,7 @@ func NewGetUserInfoResponse(resp *pb.GetUserInfoResponse) GetUserInfoResponse {
 }
 
 // UpdateMeRequest - запрос редактирования своего профиля
-// @Description Обновляются только переданные поля. email, роль и пароль менять нельзя
+// @Description Передайте хотя бы одно из полей first_name и last_name. Допустимая длина после удаления пробелов по краям составляет от 1 до 100 символов.
 type UpdateMeRequest struct {
 	// Имя (1-100 символов)
 	FirstName *string `json:"first_name,omitempty" example:"Иван" extensions:"x-order=0"`

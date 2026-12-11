@@ -9,7 +9,7 @@ import (
 
 // CreateTaskHandler создает новую задачу
 // @Summary Создание задачи
-// @Description Создает новую задачу в уроке курса. lesson_id обязателен и должен принадлежать этому курсу (иначе 400)
+// @Description Преподаватель создаёт задание в уроке своего курса. По умолчанию создаётся задание типа checkbox. Для lab передайте lab и положительный max_score. В lab укажите template, image и содержимое check_script. Каталог шаблонов и образов доступен через GET /api/tasks/lab/templates, состояние подготовки через GET /api/tasks/lab.
 // @Tags Tasks
 // @Accept json
 // @Produce json
@@ -52,11 +52,11 @@ func (s *Server) CreateTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 // GetTaskHandler возвращает информацию о задаче
 // @Summary Получение задачи
-// @Description Возвращает детальную информацию о задаче в рамках курса
+// @Description Возвращает условие и тип задания. Конфигурация лабораторной работы доступна через GET /api/tasks/lab.
 // @Tags Tasks
 // @Produce json
 // @Security BearerAuth
-// @Param task_id query string true "ID задачи" example("5a430d16-851d-45a9-b55b-15838785adea")
+// @Param task_id query string true "UUID задания" format(uuid) extensions(x-example=5a430d16-851d-45a9-b55b-15838785adea)
 // @Success 200 {object} tasks.GetTaskResponse
 // @Failure 400 {object} ErrorResponse "Некорректные данные"
 // @Failure 401 {object} ErrorResponse "Требуется авторизация"
@@ -94,11 +94,11 @@ func (s *Server) GetTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 // GetStudentStatuses возвращает статусы студентов для задачи
 // @Summary Получение статусов студентов
-// @Description Возвращает статусы выполнения задачи для студентов
+// @Description Преподаватель получает отметки completed и выставленные баллы студентов курса по заданию. Поле score появляется после выставления балла. История лабораторных попыток доступна через GET /api/tasks/lab/attempts.
 // @Tags Tasks
 // @Produce json
 // @Security BearerAuth
-// @Param task_id query string true "ID задачи" example("21dad0c3-dcea-4c19-b501-fb2fe888f683")
+// @Param task_id query string true "UUID задания" format(uuid) extensions(x-example=5a430d16-851d-45a9-b55b-15838785adea)
 // @Success 200 {object} tasks.GetStudentStatusesResponse
 // @Failure 400 {object} ErrorResponse "Некорректные данные"
 // @Failure 401 {object} ErrorResponse "Требуется авторизация"
@@ -149,15 +149,13 @@ func (s *Server) GetStudentStatuses(w http.ResponseWriter, r *http.Request) {
 // @Summary Получение списка задач для учителя
 // @Description Возвращает список задач курса для учителя
 // @Tags Tasks
-// @Accept json
 // @Produce json
 // @Security BearerAuth
-// @Param course_id query string true "Идентификатор курса" example(44e7f029-82cc-46f5-83e8-34b7d056ce32)
-// @Param lesson_id query string false "Фильтр по уроку" example(44e7f029-82cc-46f5-83e8-34b7d056ce32)
+// @Param course_id query string true "UUID курса" format(uuid) extensions(x-example=44e7f029-82cc-46f5-83e8-34b7d056ce32)
+// @Param lesson_id query string false "UUID урока для фильтрации" format(uuid) extensions(x-example=94f9a22f-3a83-4591-a988-7aa3f0ec6eb0)
 // @Success 200 {object} tasks.GetTasksResponse
 // @Failure 400 {object} ErrorResponse "Некорректные данные"
 // @Failure 401 {object} ErrorResponse "Требуется авторизация"
-// @Failure 404 {object} ErrorResponse "Курс не найден"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка сервера"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
 // @Failure 403 {object} ErrorResponse "Недостаточно прав"
@@ -191,17 +189,15 @@ func (s *Server) GetTasksForTeacherHandler(w http.ResponseWriter, r *http.Reques
 
 // GetTasksForStudentHandler возвращает задачи для студента
 // @Summary Получение задач студента
-// @Description Возвращает список задач для конкретного студента
+// @Description Возвращает задания курса и результаты текущего студента. У checkbox отметка меняется через PATCH /api/tasks/task/changestatus. Для lab данные о попытках доступны через GET /api/tasks/lab/attempts.
 // @Tags Tasks
-// @Accept json
 // @Produce json
 // @Security BearerAuth
-// @Param course_id query string true "Идентификатор курса" example(44e7f029-82cc-46f5-83e8-34b7d056ce32)
-// @Param lesson_id query string false "Фильтр по уроку" example(44e7f029-82cc-46f5-83e8-34b7d056ce32)
+// @Param course_id query string true "UUID курса" format(uuid) extensions(x-example=44e7f029-82cc-46f5-83e8-34b7d056ce32)
+// @Param lesson_id query string false "UUID урока для фильтрации" format(uuid) extensions(x-example=94f9a22f-3a83-4591-a988-7aa3f0ec6eb0)
 // @Success 200 {object} tasks.GetTasksForStudentResponse
 // @Failure 400 {object} ErrorResponse "Некорректные данные"
 // @Failure 401 {object} ErrorResponse "Требуется авторизация"
-// @Failure 404 {object} ErrorResponse "Студент не найден"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка сервера"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
 // @Failure 403 {object} ErrorResponse "Недостаточно прав"
@@ -237,7 +233,7 @@ func (s *Server) GetTasksForStudentHandler(w http.ResponseWriter, r *http.Reques
 
 // UpdateTaskHandler обновляет информацию о задаче
 // @Summary Обновление задачи
-// @Description Обновляет информацию о задаче
+// @Description Преподаватель обновляет название, описание или максимальный балл задания. Ответ 200 содержит пустой JSON-объект.
 // @Tags Tasks
 // @Accept json
 // @Produce json
@@ -247,6 +243,7 @@ func (s *Server) GetTasksForStudentHandler(w http.ResponseWriter, r *http.Reques
 // @Failure 400 {object} ErrorResponse "Некорректные данные"
 // @Failure 401 {object} ErrorResponse "Требуется авторизация"
 // @Failure 404 {object} ErrorResponse "Задача не найдена"
+// @Failure 409 {object} ErrorResponse "Новый максимум ниже уже выставленного балла"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка сервера"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
 // @Failure 403 {object} ErrorResponse "Недостаточно прав"
@@ -291,7 +288,7 @@ func (s *Server) UpdateTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 // ChangeStatusTaskHandler изменяет статус задачи
 // @Summary Изменение статуса задачи
-// @Description Обновляет статус выполнения задачи студентом
+// @Description Текущий студент меняет отметку выполнения задания типа checkbox. Поле completed принимает true или false. При отсутствии поля используется false.
 // @Tags Tasks
 // @Accept json
 // @Produce json
@@ -301,6 +298,7 @@ func (s *Server) UpdateTaskHandler(w http.ResponseWriter, r *http.Request) {
 // @Failure 400 {object} ErrorResponse "Некорректные данные"
 // @Failure 401 {object} ErrorResponse "Требуется авторизация"
 // @Failure 404 {object} ErrorResponse "Задача не найдена"
+// @Failure 409 {object} ErrorResponse "Выполнение лабораторной работы определяется оценкой"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка сервера"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
 // @Failure 403 {object} ErrorResponse "Недостаточно прав"

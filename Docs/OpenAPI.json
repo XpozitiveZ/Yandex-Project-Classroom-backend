@@ -2,17 +2,13 @@
     "produces": [
         "application/json"
     ],
-    "schemes": [
-        "http"
-    ],
     "swagger": "2.0",
     "info": {
-        "description": "Gateway service for Classroom microservices. Handles authentication, routing, and request aggregation. Операции с x-implementation-status: planned описывают запланированный контракт для фронтенда.",
+        "description": "Gateway service for Classroom microservices. Handles authentication, routing, and request aggregation.",
         "title": "Classroom Gateway API",
         "contact": {},
         "version": "1.0"
     },
-    "host": "127.0.0.1",
     "basePath": "/api",
     "paths": {
         "/auth/login": {
@@ -80,7 +76,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Инвалидирует access- и refresh-токены текущей сессии. Access-токен и переданный refresh-токен должны принадлежать одной сессии.",
+                "description": "Отзывает переданный refresh-токен. Уже выданный access-токен действует до истечения срока. При успешном выходе возвращает пустой JSON-объект.",
                 "consumes": [
                     "application/json"
                 ],
@@ -110,13 +106,13 @@
                         }
                     },
                     "400": {
-                        "description": "Некорректный JSON",
+                        "description": "Некорректное тело запроса",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "Недействительный токен текущей сессии",
+                        "description": "Требуется авторизация",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -143,7 +139,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает данные аутентифицированного пользователя из токена",
+                "description": "Возвращает актуальный профиль пользователя по ID из access-токена.",
                 "produces": [
                     "application/json"
                 ],
@@ -190,7 +186,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Обновляет имя и фамилию текущего пользователя. Неизвестные поля (email, role, is_superuser, пароль) отклоняются",
+                "description": "Обновляет имя или фамилию текущего пользователя. Передайте хотя бы одно из полей first_name и last_name. Пробелы по краям удаляются, после чего длина каждого переданного значения должна составлять от 1 до 100 символов. Неизвестные поля отклоняются с кодом 400.",
                 "consumes": [
                     "application/json"
                 ],
@@ -254,7 +250,7 @@
         },
         "/auth/refresh": {
             "post": {
-                "description": "Генерирует новую пару токенов по refresh-токену текущей сессии. Ранее выданные refresh-токены этой сессии действуют до выхода или истечения срока сессии.",
+                "description": "Возвращает новый access-токен по действующему refresh-токену. Refresh-токен остаётся действительным до истечения срока или отзыва.",
                 "consumes": [
                     "application/json"
                 ],
@@ -284,13 +280,13 @@
                         }
                     },
                     "400": {
-                        "description": "Некорректный JSON",
+                        "description": "Некорректное тело запроса",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "Неверный refresh-токен",
+                        "description": "Недействительный или просроченный refresh-токен",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -375,7 +371,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает собственный профиль или профиль пользователя с общим курсом. Администратор и суперпользователь могут читать любой профиль.",
+                "description": "Возвращает профиль по ID. Чужой профиль доступен при наличии общего курса, а также администраторам и суперпользователям.",
                 "produces": [
                     "application/json"
                 ],
@@ -386,8 +382,9 @@
                 "parameters": [
                     {
                         "type": "string",
+                        "format": "uuid",
                         "x-example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
-                        "description": "ID пользователя",
+                        "description": "UUID пользователя",
                         "name": "user_id",
                         "in": "query",
                         "required": true
@@ -413,7 +410,7 @@
                         }
                     },
                     "403": {
-                        "description": "Нет общего курса с пользователем",
+                        "description": "Нет доступа к профилю пользователя",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -446,7 +443,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает детальную информацию о курсе",
+                "description": "Участник курса получает полные данные. Остальные пользователи получают краткую карточку видимого публичного курса.",
                 "produces": [
                     "application/json"
                 ],
@@ -457,8 +454,9 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "x-example": "\"44e7f029-82cc-46f5-83e8-34b7d056ce32\"",
-                        "description": "ID курса",
+                        "format": "uuid",
+                        "x-example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
+                        "description": "UUID курса",
                         "name": "course_id",
                         "in": "query",
                         "required": true
@@ -592,7 +590,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Записывает пользователя на указанный курс",
+                "description": "Преподаватель курса записывает студента по user_id или email. Если переданы оба поля, используется user_id.",
                 "consumes": [
                     "application/json"
                 ],
@@ -785,12 +783,6 @@
                     },
                     "403": {
                         "description": "Доступ запрещён",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Курс не найден",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -1051,8 +1043,9 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "x-example": "\"a3d8e9b0-5c1f-4e9d-8c1a-2b3c4d5e6f7a\"",
-                        "description": "ID курса",
+                        "format": "uuid",
+                        "x-example": "a3d8e9b0-5c1f-4e9d-8c1a-2b3c4d5e6f7a",
+                        "description": "UUID курса",
                         "name": "course_id",
                         "in": "query",
                         "required": true
@@ -1060,19 +1053,18 @@
                     {
                         "minimum": 0,
                         "type": "integer",
-                        "description": "Смещение от начала списка, начиная с нуля",
+                        "default": 0,
+                        "description": "Номер страницы с нуля",
                         "name": "index",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
-                        "maximum": 100,
-                        "minimum": 1,
+                        "minimum": 0,
                         "type": "integer",
-                        "description": "Количество студентов в ответе (1–100)",
+                        "default": 0,
+                        "description": "Число записей на страницу. При 0 список пуст",
                         "name": "limit",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1083,7 +1075,7 @@
                         }
                     },
                     "400": {
-                        "description": "Некорректные параметры пагинации",
+                        "description": "Некорректные параметры запроса",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -1096,12 +1088,6 @@
                     },
                     "403": {
                         "description": "Доступ запрещён",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Курс не найден",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -1406,16 +1392,19 @@
                 "summary": "Каталог публичных курсов",
                 "parameters": [
                     {
+                        "minimum": 0,
                         "type": "integer",
                         "default": 0,
-                        "description": "Номер страницы",
+                        "description": "Номер страницы с нуля",
                         "name": "index",
                         "in": "query"
                     },
                     {
+                        "maximum": 100,
+                        "minimum": 0,
                         "type": "integer",
                         "default": 20,
-                        "description": "Размер страницы (1-100)",
+                        "description": "Размер страницы от 1 до 100. Значение 0 использует размер 20",
                         "name": "limit",
                         "in": "query"
                     },
@@ -1565,7 +1554,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Создает новый урок в курсе",
+                "description": "Преподаватель создаёт урок в своём курсе. Содержание передаётся в поле content.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1641,9 +1630,6 @@
                     }
                 ],
                 "description": "Возвращает детальную информацию об уроке",
-                "consumes": [
-                    "application/json"
-                ],
                 "produces": [
                     "application/json"
                 ],
@@ -1654,8 +1640,9 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "x-example": "\"94f9a22f-3a83-4591-a988-7aa3f0ec6eb0\"",
-                        "description": "ID урока",
+                        "format": "uuid",
+                        "x-example": "94f9a22f-3a83-4591-a988-7aa3f0ec6eb0",
+                        "description": "UUID урока",
                         "name": "lesson_id",
                         "in": "query",
                         "required": true
@@ -1789,7 +1776,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Обновляет информацию об уроке",
+                "description": "Преподаватель обновляет название или содержание урока. Новое содержание передаётся в поле description. В ответе возвращается обновлённый урок.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1864,7 +1851,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает список уроков с возможностью фильтрации по курсу",
+                "description": "Возвращает уроки указанного курса для его участника.",
                 "produces": [
                     "application/json"
                 ],
@@ -1875,8 +1862,9 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "x-example": "\"6994aefe-6815-476b-bdc0-2ae5c4d0c18e\"",
-                        "description": "ID курса",
+                        "format": "uuid",
+                        "x-example": "6994aefe-6815-476b-bdc0-2ae5c4d0c18e",
+                        "description": "UUID курса",
                         "name": "course_id",
                         "in": "query",
                         "required": true
@@ -1903,12 +1891,6 @@
                     },
                     "403": {
                         "description": "Недостаточно прав",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Курс не найден",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -1955,7 +1937,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Преподаватель курса создаёт задание в уроке этого курса. Тип task_type задаётся при создании. По умолчанию используется checkbox.\nДля лабораторной передайте task_type=\"lab\", объект lab и max_score. Каталог шаблонов и образов выдаёт GET /api/tasks/lab/templates. Передайте содержимое .py и .sh как текст в check_script и setup_script. Tasks ставит подготовку версии 1 в очередь. Ответ 201 возвращает task_id. Статус подготовки доступен через GET /api/tasks/lab.",
+                "description": "Преподаватель создаёт задание в уроке своего курса. По умолчанию создаётся задание типа checkbox. Для lab передайте lab и положительный max_score. В lab укажите template, image и содержимое check_script. Каталог шаблонов и образов доступен через GET /api/tasks/lab/templates, состояние подготовки через GET /api/tasks/lab.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2030,20 +2012,20 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает настройки лабораторной и текущий статус подготовки активной версии стенда. Для обновления интерфейса периодически запрашивайте этот статус. Преподавателю доступны check_script, setup_script и диагностика provisioning_stage, provisioning_reason и provisioning_message, если эти поля заполнены. Сдача доступна при provisioning_status=ready.",
+                "description": "Возвращает конфигурацию и состояние подготовки текущей версии. Преподавателю также доступны скрипты и диагностика подготовки. Студент может отправить решение при состоянии ready.",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "Tasks"
                 ],
-                "summary": "Настройки лабораторной",
-                "operationId": "getLab",
+                "summary": "Конфигурация лабораторной работы",
                 "parameters": [
                     {
                         "type": "string",
                         "format": "uuid",
-                        "description": "ID лабораторной",
+                        "x-example": "5a430d16-851d-45a9-b55b-15838785adea",
+                        "description": "UUID задания",
                         "name": "task_id",
                         "in": "query",
                         "required": true
@@ -2051,58 +2033,43 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Настройки и состояние стенда",
+                        "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/LabDetails"
-                        },
-                        "examples": {
-                            "application/json": {
-                                "template": "virtual-machines",
-                                "image": "resolute-server-cloudimg-amd64.img",
-                                "network": "nat",
-                                "packages": [
-                                    "make"
-                                ],
-                                "worker_image": "resolute-server-cloudimg-amd64.img",
-                                "timeout_seconds": 900,
-                                "checkpoint_version": 1,
-                                "provisioning_status": "ready",
-                                "max_score": 20
-                            }
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Некорректные данные",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "Требуется авторизация",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "403": {
-                        "description": "Forbidden",
+                        "description": "Доступ запрещён",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "404": {
-                        "description": "Not Found",
+                        "description": "Лабораторная работа не найдена",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Внутренняя ошибка сервера",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "503": {
-                        "description": "Service Unavailable",
+                        "description": "Сервис недоступен",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -2117,20 +2084,20 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает попытки от новых к старым. Студент видит свои попытки, преподаватель курса видит попытки всех студентов. В работающей попытке используйте status, phase и test_number/test_total. На этапе checking номер и число тестов появляются после первого события теста. Завершённая попытка содержит verdict со значением OK, RE или TL. При OK баллы скрипта находятся в score и max_score. Итоговую оценку по шкале задания и отметку completed берите из GET /api/tasks/student-tasks или GET /api/tasks/student-statuses для преподавателя.",
+                "description": "Возвращает попытки от новых к старым. Студент видит свои попытки, преподаватель курса видит попытки всех студентов. Во время проверки для отображения прогресса доступны phase, test_number и test_total. Итоговый балл по шкале задания доступен через GET /api/tasks/student-tasks или GET /api/tasks/student-statuses.",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "Tasks"
                 ],
-                "summary": "Попытки сдачи лабораторной",
-                "operationId": "getLabAttempts",
+                "summary": "История попыток лабораторной работы",
                 "parameters": [
                     {
                         "type": "string",
                         "format": "uuid",
-                        "description": "ID лабораторной",
+                        "x-example": "5a430d16-851d-45a9-b55b-15838785adea",
+                        "description": "UUID задания",
                         "name": "task_id",
                         "in": "query",
                         "required": true
@@ -2138,99 +2105,43 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "История попыток",
+                        "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/LabAttemptsResponse"
-                        },
-                        "examples": {
-                            "application/json": {
-                                "attempts": [
-                                    {
-                                        "attempt_id": "576bca4d-26a6-42bb-9baa-7e7634dfe494",
-                                        "task_id": "5a430d16-851d-45a9-b55b-15838785adea",
-                                        "student_id": "21dad0c3-dcea-4c19-b501-fb2fe888f683",
-                                        "checkpoint_version": 1,
-                                        "repository_url": "https://github.com/XpozitiveZ/clouds-vms",
-                                        "submitted_at": "2026-12-08T10:12:00Z",
-                                        "status": "running",
-                                        "revision": "24caaef4f317ade0e44f4a14c0d0d5d0da983363",
-                                        "phase": "checking",
-                                        "test_number": 2,
-                                        "test_total": 3
-                                    },
-                                    {
-                                        "attempt_id": "576bca4d-26a6-42bb-9baa-7e7634dfe493",
-                                        "task_id": "5a430d16-851d-45a9-b55b-15838785adea",
-                                        "student_id": "21dad0c3-dcea-4c19-b501-fb2fe888f683",
-                                        "checkpoint_version": 1,
-                                        "repository_url": "https://github.com/XpozitiveZ/clouds-vms",
-                                        "submitted_at": "2026-12-08T10:08:00Z",
-                                        "status": "passed",
-                                        "revision": "24caaef4f317ade0e44f4a14c0d0d5d0da983363",
-                                        "verdict": "OK",
-                                        "score": 0,
-                                        "max_score": 20
-                                    },
-                                    {
-                                        "attempt_id": "576bca4d-26a6-42bb-9baa-7e7634dfe492",
-                                        "task_id": "5a430d16-851d-45a9-b55b-15838785adea",
-                                        "student_id": "21dad0c3-dcea-4c19-b501-fb2fe888f683",
-                                        "checkpoint_version": 1,
-                                        "repository_url": "https://github.com/XpozitiveZ/clouds-vms",
-                                        "submitted_at": "2026-12-08T10:04:00Z",
-                                        "status": "failed",
-                                        "revision": "24caaef4f317ade0e44f4a14c0d0d5d0da983363",
-                                        "verdict": "RE",
-                                        "reason": "START_FAILED"
-                                    },
-                                    {
-                                        "attempt_id": "576bca4d-26a6-42bb-9baa-7e7634dfe491",
-                                        "task_id": "5a430d16-851d-45a9-b55b-15838785adea",
-                                        "student_id": "21dad0c3-dcea-4c19-b501-fb2fe888f683",
-                                        "checkpoint_version": 1,
-                                        "repository_url": "https://github.com/XpozitiveZ/clouds-vms",
-                                        "submitted_at": "2026-12-08T10:00:00Z",
-                                        "status": "failed",
-                                        "revision": "24caaef4f317ade0e44f4a14c0d0d5d0da983363",
-                                        "verdict": "TL",
-                                        "reason": "TIME_LIMIT"
-                                    }
-                                ]
-                            }
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Некорректные данные",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "Требуется авторизация",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "403": {
-                        "description": "Forbidden",
+                        "description": "Доступ запрещён",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "404": {
-                        "description": "Not Found",
+                        "description": "Лабораторная работа не найдена",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Внутренняя ошибка сервера",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "503": {
-                        "description": "Service Unavailable",
+                        "description": "Сервис недоступен",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -2245,7 +2156,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Преподаватель ставит подготовку следующей версии стенда в очередь. Ответ возвращает checkpoint_version новой версии и начальное состояние not_prepared. Дальнейшие статусы доступны через GET /api/tasks/lab. Текущие попытки сохраняют свою версию. Новые сдачи доступны после перехода новой версии в ready.",
+                "description": "Преподаватель ставит подготовку следующей версии стенда в очередь. Ответ содержит номер новой версии и состояние not_prepared. Текущие попытки сохраняют свою версию. Новые сдачи доступны после перехода новой версии в ready.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2255,64 +2166,57 @@
                 "tags": [
                     "Tasks"
                 ],
-                "summary": "Начать с чистого образа",
-                "operationId": "resetLabCheckpoint",
+                "summary": "Пересоздание контрольной точки лабораторной работы",
                 "parameters": [
                     {
-                        "description": "ID лабораторной",
+                        "description": "UUID задания",
                         "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/LabRequest"
+                            "$ref": "#/definitions/GetTaskRequest"
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Подготовка новой версии поставлена в очередь",
+                        "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/ResetLabCheckpointResponse"
-                        },
-                        "examples": {
-                            "application/json": {
-                                "checkpoint_version": 2,
-                                "provisioning_status": "not_prepared"
-                            }
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Некорректные данные",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "Требуется авторизация",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "403": {
-                        "description": "Forbidden",
+                        "description": "Доступ запрещён",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "404": {
-                        "description": "Not Found",
+                        "description": "Лабораторная работа не найдена",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Внутренняя ошибка сервера",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "503": {
-                        "description": "Service Unavailable",
+                        "description": "Сервис недоступен",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -2327,7 +2231,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Студент отправляет URL публичного репозитория GitHub и при необходимости SHA коммита и содержимое .env. В корне репозитория требуется Makefile с целью make start. Ответ 202 означает, что попытка поставлена в очередь. Состояние попытки доступно через GET /api/tasks/lab/attempts. При 409 обновите состояние стенда и список попыток, чтобы определить, когда доступна повторная сдача.",
+                "description": "Студент отправляет URL публичного репозитория GitHub и при необходимости SHA коммита и содержимое .env. В корне репозитория требуется Makefile с целью make start. Ответ 202 означает, что попытка поставлена в очередь. Статус попытки доступен через GET /api/tasks/lab/attempts.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2337,11 +2241,10 @@
                 "tags": [
                     "Tasks"
                 ],
-                "summary": "Сдать лабораторную",
-                "operationId": "submitLab",
+                "summary": "Сдача лабораторной работы",
                 "parameters": [
                     {
-                        "description": "Решение",
+                        "description": "Данные для сдачи лабораторной работы",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -2352,60 +2255,49 @@
                 ],
                 "responses": {
                     "202": {
-                        "description": "Попытка принята в очередь",
+                        "description": "Accepted",
                         "schema": {
                             "$ref": "#/definitions/LabAttempt"
-                        },
-                        "examples": {
-                            "application/json": {
-                                "attempt_id": "576bca4d-26a6-42bb-9baa-7e7634dfe491",
-                                "task_id": "5a430d16-851d-45a9-b55b-15838785adea",
-                                "student_id": "21dad0c3-dcea-4c19-b501-fb2fe888f683",
-                                "checkpoint_version": 1,
-                                "repository_url": "https://github.com/XpozitiveZ/clouds-vms",
-                                "submitted_at": "2026-12-08T10:00:00Z",
-                                "status": "queued"
-                            }
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Некорректные данные",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "Требуется авторизация",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "403": {
-                        "description": "Forbidden",
+                        "description": "Доступ запрещён",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "404": {
-                        "description": "Not Found",
+                        "description": "Лабораторная работа не найдена",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "409": {
-                        "description": "Текущая версия стенда ещё готовится, подготовка завершилась ошибкой или у студента уже есть активная попытка по заданию.",
+                        "description": "Стенд не готов или уже есть активная попытка",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Внутренняя ошибка сервера",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "503": {
-                        "description": "Service Unavailable",
+                        "description": "Сервис недоступен",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -2420,15 +2312,14 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает доступные шаблоны, включая Virtual Machines, и каталог базовых образов из Common/Images. Покажите images при выборе image. Дополнительный worker_image задаётся отдельно и использует файлы среды Runner.",
+                "description": "Возвращает шаблоны и список доступных базовых образов для каждого шаблона.",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "Tasks"
                 ],
-                "summary": "Каталог шаблонов лабораторных",
-                "operationId": "getLabTemplates",
+                "summary": "Каталог шаблонов лабораторных работ",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -2437,19 +2328,19 @@
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "Требуется авторизация",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "Внутренняя ошибка сервера",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "503": {
-                        "description": "Service Unavailable",
+                        "description": "Сервис недоступен",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -2464,7 +2355,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Преподаватель курса получает по одной записи в statuses для каждого записанного студента. Итоговые данные студента находятся в completed, score и max_score. При отсутствии оценки поле score опускается. Для lab история попыток доступна через GET /api/tasks/lab/attempts.",
+                "description": "Преподаватель получает отметки completed и выставленные баллы студентов курса по заданию. Поле score появляется после выставления балла. История лабораторных попыток доступна через GET /api/tasks/lab/attempts.",
                 "produces": [
                     "application/json"
                 ],
@@ -2477,7 +2368,7 @@
                         "type": "string",
                         "format": "uuid",
                         "x-example": "5a430d16-851d-45a9-b55b-15838785adea",
-                        "description": "ID задания",
+                        "description": "UUID задания",
                         "name": "task_id",
                         "in": "query",
                         "required": true
@@ -2536,10 +2427,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает задания текущего студента. Используйте task_type для выбора интерфейса. Для checkbox отметка меняется через PATCH /api/tasks/task/changestatus. Для lab итоговые данные находятся в completed, score и max_score. Поле score появляется после выставления оценки. Настройки стенда и история попыток доступны через GET /api/tasks/lab и GET /api/tasks/lab/attempts.",
-                "consumes": [
-                    "application/json"
-                ],
+                "description": "Возвращает задания курса и результаты текущего студента. У checkbox отметка меняется через PATCH /api/tasks/task/changestatus. Для lab данные о попытках доступны через GET /api/tasks/lab/attempts.",
                 "produces": [
                     "application/json"
                 ],
@@ -2550,16 +2438,18 @@
                 "parameters": [
                     {
                         "type": "string",
+                        "format": "uuid",
                         "x-example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
-                        "description": "Идентификатор курса",
+                        "description": "UUID курса",
                         "name": "course_id",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "x-example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
-                        "description": "Фильтр по уроку",
+                        "format": "uuid",
+                        "x-example": "94f9a22f-3a83-4591-a988-7aa3f0ec6eb0",
+                        "description": "UUID урока для фильтрации",
                         "name": "lesson_id",
                         "in": "query"
                     }
@@ -2589,12 +2479,6 @@
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
-                    "404": {
-                        "description": "Студент не найден",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
                     "500": {
                         "description": "Внутренняя ошибка сервера",
                         "schema": {
@@ -2617,7 +2501,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает условие и тип задания в task. Для lab конфигурация стенда доступна через GET /api/tasks/lab.",
+                "description": "Возвращает условие и тип задания. Конфигурация лабораторной работы доступна через GET /api/tasks/lab.",
                 "produces": [
                     "application/json"
                 ],
@@ -2630,7 +2514,7 @@
                         "type": "string",
                         "format": "uuid",
                         "x-example": "5a430d16-851d-45a9-b55b-15838785adea",
-                        "description": "ID задания",
+                        "description": "UUID задания",
                         "name": "task_id",
                         "in": "query",
                         "required": true
@@ -2689,7 +2573,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Обновляет статус выполнения задания типа checkbox текущим студентом курса. Поле completed обязательно и принимает true или false.",
+                "description": "Текущий студент меняет отметку выполнения задания типа checkbox. Поле completed принимает true или false. При отсутствии поля используется false.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2743,7 +2627,7 @@
                         }
                     },
                     "409": {
-                        "description": "Действие доступно для заданий типа checkbox",
+                        "description": "Выполнение лабораторной работы определяется оценкой",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -2845,7 +2729,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Преподаватель курса задаёт балл и отметку completed для конкретного студента. student_id доступен в GET /api/tasks/student-statuses. Балл 0 сохраняется как выставленный. Для лабораторной ручная оценка имеет приоритет над автоматической. Автоматический балл рассчитывается из доли score / max_score проверяющего скрипта по текущей шкале задания. Tasks округляет результат до ближайшего целого и сохраняет лучший автоматический балл.",
+                "description": "Преподаватель курса выставляет балл от 0 до максимума задания и отметку completed. Ручная оценка лабораторной работы имеет приоритет над автоматической.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2855,11 +2739,10 @@
                 "tags": [
                     "Tasks"
                 ],
-                "summary": "Выставить балл студенту",
-                "operationId": "gradeTask",
+                "summary": "Выставление оценки за задание",
                 "parameters": [
                     {
-                        "description": "Данные оценки",
+                        "description": "Оценка студента",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -2870,21 +2753,13 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Оценка студента обновлена",
+                        "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/GradeTaskResponse"
-                        },
-                        "examples": {
-                            "application/json": {
-                                "student_id": "21dad0c3-dcea-4c19-b501-fb2fe888f683",
-                                "score": 0,
-                                "max_score": 20,
-                                "completed": false
-                            }
+                            "$ref": "#/definitions/TaskStatus"
                         }
                     },
                     "400": {
-                        "description": "Некорректный запрос или балл вне допустимого диапазона",
+                        "description": "Некорректные данные",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -2896,13 +2771,13 @@
                         }
                     },
                     "403": {
-                        "description": "Действие доступно преподавателю курса",
+                        "description": "Доступ запрещён",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "404": {
-                        "description": "Задание или студент не найден",
+                        "description": "Задание не найдено или студент не записан на курс",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -2914,7 +2789,7 @@
                         }
                     },
                     "500": {
-                        "description": "Внутренняя ошибка сервиса",
+                        "description": "Внутренняя ошибка сервера",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -2928,172 +2803,6 @@
                 }
             }
         },
-        "/tasks/task/review": {
-            "patch": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Преподаватель курса может проверить только ответ со статусом `submitted`. Возьмите `student_id` и `submission_version` из `GET /api/tasks/student-statuses?task_id=…`.\nПередайте `accepted: true`, чтобы принять ответ и получить статус `accepted`, или `accepted: false`, чтобы вернуть его на доработку и получить статус `returned`. При успехе обновите список ответов.\nПри `409` повторно получите список ответов, чтобы увидеть текущий статус и версию перед проверкой.\nПример возврата — `{\"task_id\":\"5a430d16-851d-45a9-b55b-15838785adea\",\"student_id\":\"21dad0c3-dcea-4c19-b501-fb2fe888f683\",\"submission_version\":1,\"accepted\":false}`. Пример ответа — `{\"submission_status\":\"returned\",\"submission_version\":1}`.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Tasks"
-                ],
-                "summary": "Проверить текстовое задание",
-                "operationId": "reviewTextTask",
-                "parameters": [
-                    {
-                        "description": "Решение преподавателя",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/ReviewTaskRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Решение сохранено",
-                        "schema": {
-                            "$ref": "#/definitions/SubmissionResult"
-                        }
-                    },
-                    "400": {
-                        "description": "Некорректные ID, версия или отсутствует accepted",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Требуется авторизация",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "403": {
-                        "description": "Проверять ответы может преподаватель этого курса",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Задача не найдена",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "409": {
-                        "description": "Задание типа checkbox, ответ отсутствует, уже проверен или имеет другую версию",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Внутренняя ошибка сервера",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "503": {
-                        "description": "Сервис недоступен",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    }
-                },
-                "x-implementation-status": "planned"
-            }
-        },
-        "/tasks/task/submit": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Записанный студент видимого курса отправляет `task_id` и `answer_text` для задания типа `text`. Текст должен содержать хотя бы один непробельный символ, максимум 10 000 символов. Переносы строк сохраняются.\nПри успехе ответ содержит `submission_status: \"submitted\"` и `submission_version`. После возврата на доработку повторная сдача увеличивает номер версии. Повтор запроса с тем же текстом во время проверки сохраняет текущую версию.\nПри `409` обновите задание через `GET /api/tasks/student-tasks` и покажите актуальный статус.\nПример запроса — `{\"task_id\":\"5a430d16-851d-45a9-b55b-15838785adea\",\"answer_text\":\"Основная мысль текста — …\"}`. Пример ответа — `{\"submission_status\":\"submitted\",\"submission_version\":1}`.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Tasks"
-                ],
-                "summary": "Сдать текстовое задание",
-                "operationId": "submitTextTask",
-                "parameters": [
-                    {
-                        "description": "Текст ответа",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/SubmitTaskRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Ответ сдан",
-                        "schema": {
-                            "$ref": "#/definitions/SubmissionResult"
-                        }
-                    },
-                    "400": {
-                        "description": "Некорректный ID задания или текст ответа",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Требуется авторизация",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "403": {
-                        "description": "Пользователь не может сдавать задания этого курса",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Задача не найдена",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "409": {
-                        "description": "Задание типа checkbox, ответ уже принят или новый текст отправлен во время проверки",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Внутренняя ошибка сервера",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "503": {
-                        "description": "Сервис недоступен",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    }
-                },
-                "x-implementation-status": "planned"
-            }
-        },
         "/tasks/task/update": {
             "put": {
                 "security": [
@@ -3101,7 +2810,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Преподаватель обновляет название, описание или максимальный балл существующего задания. Ответ 200 содержит пустой объект. После успеха обновите задание и оценки. Если новый максимум ниже уже выставленного балла, возвращается 409.",
+                "description": "Преподаватель обновляет название, описание или максимальный балл задания. Ответ 200 содержит пустой JSON-объект.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3128,9 +2837,6 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/UpdateTaskResponse"
-                        },
-                        "examples": {
-                            "application/json": {}
                         }
                     },
                     "400": {
@@ -3157,6 +2863,12 @@
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
+                    "409": {
+                        "description": "Новый максимум ниже уже выставленного балла",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Внутренняя ошибка сервера",
                         "schema": {
@@ -3165,12 +2877,6 @@
                     },
                     "503": {
                         "description": "Сервис недоступен",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
-                    "409": {
-                        "description": "Новый максимум ниже уже выставленного балла",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -3185,10 +2891,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Возвращает задания курса для преподавателя, включая task_type и max_score, если максимум задан.",
-                "consumes": [
-                    "application/json"
-                ],
+                "description": "Возвращает список задач курса для учителя",
                 "produces": [
                     "application/json"
                 ],
@@ -3199,16 +2902,18 @@
                 "parameters": [
                     {
                         "type": "string",
+                        "format": "uuid",
                         "x-example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
-                        "description": "Идентификатор курса",
+                        "description": "UUID курса",
                         "name": "course_id",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "x-example": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
-                        "description": "Фильтр по уроку",
+                        "format": "uuid",
+                        "x-example": "94f9a22f-3a83-4591-a988-7aa3f0ec6eb0",
+                        "description": "UUID урока для фильтрации",
                         "name": "lesson_id",
                         "in": "query"
                     }
@@ -3238,12 +2943,6 @@
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
-                    "404": {
-                        "description": "Курс не найден",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    },
                     "500": {
                         "description": "Внутренняя ошибка сервера",
                         "schema": {
@@ -3264,16 +2963,22 @@
         "AuthLoginRequest": {
             "description": "Содержит учетные данные для входа в систему",
             "type": "object",
+            "required": [
+                "email",
+                "password"
+            ],
             "properties": {
                 "email": {
                     "description": "Email пользователя",
                     "type": "string",
+                    "format": "email",
                     "x-order": "0",
                     "example": "user@example.com"
                 },
                 "password": {
                     "description": "Пароль пользователя",
                     "type": "string",
+                    "format": "password",
                     "x-order": "1",
                     "example": "Qwerty123!"
                 }
@@ -3325,12 +3030,15 @@
             }
         },
         "AuthLogoutResponse": {
-            "description": "Пустой ответ, указывающий на успешный выход",
+            "description": "Пустой JSON-объект, подтверждающий выход",
             "type": "object"
         },
         "AuthRefreshRequest": {
-            "description": "Содержит refresh-токен для получения новой пары токенов",
+            "description": "Содержит refresh токен для получения нового access токена",
             "type": "object",
+            "required": [
+                "refresh_token"
+            ],
             "properties": {
                 "refresh_token": {
                     "description": "Действующий refresh токен",
@@ -3341,11 +3049,10 @@
             }
         },
         "AuthRefreshResponse": {
-            "description": "Возвращает новые access- и refresh-токены текущей сессии",
+            "description": "Возвращает новый access токен",
             "type": "object",
             "required": [
-                "access_token",
-                "refresh_token"
+                "access_token"
             ],
             "properties": {
                 "access_token": {
@@ -3353,22 +3060,23 @@
                     "type": "string",
                     "x-order": "0",
                     "example": "eyJhbG..."
-                },
-                "refresh_token": {
-                    "description": "Новый refresh-токен",
-                    "type": "string",
-                    "x-order": "1",
-                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 }
             }
         },
         "AuthRegisterRequest": {
             "description": "Содержит данные, необходимые для создания нового пользователя",
             "type": "object",
+            "required": [
+                "email",
+                "first_name",
+                "last_name",
+                "password"
+            ],
             "properties": {
                 "email": {
                     "description": "Email пользователя",
                     "type": "string",
+                    "format": "email",
                     "x-order": "0",
                     "example": "user@example.com"
                 },
@@ -3387,6 +3095,7 @@
                 "password": {
                     "description": "Пароль",
                     "type": "string",
+                    "format": "password",
                     "x-order": "3",
                     "example": "Qwerty123!"
                 }
@@ -3433,7 +3142,7 @@
                     "example": "Иванов"
                 },
                 "is_superuser": {
-                    "description": "Признак администратора",
+                    "description": "Признак суперпользователя",
                     "type": "boolean",
                     "x-order": "4",
                     "example": false
@@ -3456,16 +3165,16 @@
                 "task_id": {
                     "description": "ID задания",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
-                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3",
-                    "format": "uuid"
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
                 "completed": {
-                    "description": "Статус выполнения задания. По умолчанию false.",
+                    "description": "Статус выполнения задания",
                     "type": "boolean",
+                    "default": false,
                     "x-order": "1",
-                    "example": true,
-                    "default": false
+                    "example": true
                 }
             }
         },
@@ -3584,6 +3293,10 @@
         "CreateCourseRequest": {
             "description": "Параметры для создания нового курса",
             "type": "object",
+            "required": [
+                "description",
+                "title"
+            ],
             "properties": {
                 "title": {
                     "description": "Название курса",
@@ -3640,21 +3353,28 @@
         "CreateInviteRequest": {
             "description": "Создаёт код приглашения на курс",
             "type": "object",
+            "required": [
+                "course_id"
+            ],
             "properties": {
                 "course_id": {
                     "description": "ID курса",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
                 "expires_at": {
-                    "description": "Срок действия (необязательно)",
+                    "description": "Необязательный срок действия в будущем",
                     "type": "string",
+                    "format": "date-time",
                     "x-order": "1"
                 },
                 "max_uses": {
                     "description": "Максимальное число использований (необязательно)",
                     "type": "integer",
+                    "format": "int32",
+                    "minimum": 1,
                     "x-order": "2",
                     "example": 30
                 }
@@ -3674,10 +3394,16 @@
         "CreateLessonRequest": {
             "description": "Параметры для создания нового занятия в курсе",
             "type": "object",
+            "required": [
+                "content",
+                "course_id",
+                "title"
+            ],
             "properties": {
                 "course_id": {
                     "description": "ID курса",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
@@ -3722,21 +3448,19 @@
                     "type": "string",
                     "format": "uuid",
                     "x-order": "0",
-                    "example": "44e7f029-82cc-46f5-83e8-34b7d056ce32"
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
                 "title": {
                     "description": "Название задания",
                     "type": "string",
-                    "minLength": 1,
                     "x-order": "1",
-                    "example": "Краткий пересказ"
+                    "example": "Лабораторная работа 1"
                 },
                 "description": {
                     "description": "Описание задания",
                     "type": "string",
-                    "minLength": 1,
                     "x-order": "2",
-                    "example": "Перескажите основную мысль текста своими словами"
+                    "example": "Реализовать алгоритм сортировки"
                 },
                 "lesson_id": {
                     "description": "ID урока этого курса (обязательно)",
@@ -3746,48 +3470,26 @@
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
                 "lab": {
-                    "description": "Обязательная конфигурация для task_type lab. Содержимое .py и .sh передаётся текстом в JSON.",
+                    "description": "Обязательная конфигурация для lab.",
                     "allOf": [
                         {
                             "$ref": "#/definitions/LabConfig"
                         }
                     ]
                 },
+                "max_score": {
+                    "description": "Обязательный максимальный балл для lab.",
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 1
+                },
                 "task_type": {
-                    "description": "Тип задания. Поддерживаются checkbox и lab.",
                     "type": "string",
                     "default": "checkbox",
                     "enum": [
                         "checkbox",
                         "lab"
-                    ],
-                    "example": "lab"
-                },
-                "max_score": {
-                    "description": "Максимальный балл задания. Для лабораторной обязателен при создании.",
-                    "type": "integer",
-                    "minimum": 1,
-                    "example": 20,
-                    "format": "int32",
-                    "maximum": 2147483647
-                }
-            },
-            "example": {
-                "course_id": "44e7f029-82cc-46f5-83e8-34b7d056ce32",
-                "lesson_id": "d277084b-e1f6-4670-825b-53951d20b5d3",
-                "title": "Проверка HTTP-сервиса",
-                "description": "Запустите HTTP-сервис с маршрутом /health на порту 80.",
-                "task_type": "lab",
-                "max_score": 20,
-                "lab": {
-                    "template": "virtual-machines",
-                    "image": "resolute-server-cloudimg-amd64.img",
-                    "network": "isolated",
-                    "packages": [
-                        "make"
-                    ],
-                    "timeout_seconds": 900,
-                    "check_script": "import json, os, time\nfrom urllib.error import URLError\nfrom urllib.request import urlopen\n\nurl = 'http://' + os.environ['LAB_WORKER_HOST'] + '/health'\nwhile True:\n    if os.path.isfile(os.environ['LAB_START_FILE']):\n        try:\n            with urlopen(url, timeout=2) as response:\n                if response.status == 200:\n                    break\n        except (URLError, TimeoutError):\n            pass\n    time.sleep(1)\nprint(json.dumps({'event': 'ready'}), flush=True)\nprint(json.dumps({'event': 'test', 'number': 1, 'total': 1}), flush=True)\nwith urlopen(url, timeout=5) as response:\n    assert response.status == 200\nprint(json.dumps({'event': 'result', 'score': 20, 'max_score': 20}), flush=True)\n"
+                    ]
                 }
             }
         },
@@ -3803,17 +3505,21 @@
                     "type": "string",
                     "format": "uuid",
                     "x-order": "0",
-                    "example": "5a430d16-851d-45a9-b55b-15838785adea"
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 }
             }
         },
         "DeleteCourseRequest": {
             "description": "Требует ID курса для удаления",
             "type": "object",
+            "required": [
+                "course_id"
+            ],
             "properties": {
                 "course_id": {
                     "description": "ID удаляемого курса",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 }
@@ -3834,12 +3540,16 @@
             }
         },
         "DeleteLessonRequest": {
-            "description": "Требует ID курса и ID занятия для удаления",
+            "description": "Удаляет занятие по его ID",
             "type": "object",
+            "required": [
+                "lesson_id"
+            ],
             "properties": {
                 "lesson_id": {
                     "description": "ID занятия",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 }
@@ -3850,12 +3560,16 @@
             "type": "object"
         },
         "DeleteTaskRequest": {
-            "description": "Требует ID курса и задания для удаления",
+            "description": "Удаляет задание по его UUID",
             "type": "object",
+            "required": [
+                "task_id"
+            ],
             "properties": {
                 "task_id": {
                     "description": "ID задания",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 }
@@ -3868,22 +3582,28 @@
         "EnrollUserRequest": {
             "description": "Добавляет студента на курс",
             "type": "object",
+            "required": [
+                "course_id"
+            ],
             "properties": {
                 "course_id": {
                     "description": "ID курса",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
                 "user_id": {
                     "description": "ID студента (либо user_id, либо email)",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "1",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
                 "email": {
                     "description": "Email студента (альтернатива user_id)",
                     "type": "string",
+                    "format": "email",
                     "x-order": "2",
                     "example": "student@example.com"
                 }
@@ -3922,16 +3642,22 @@
         "ExpelUserRequest": {
             "description": "Удаляет студента с курса",
             "type": "object",
+            "required": [
+                "course_id",
+                "user_id"
+            ],
             "properties": {
                 "course_id": {
                     "description": "ID курса",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
                 "user_id": {
                     "description": "ID студента",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "1",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 }
@@ -3970,7 +3696,7 @@
             "type": "object",
             "properties": {
                 "index": {
-                    "description": "Смещение для следующего запроса",
+                    "description": "Номер страницы из запроса плюс число возвращённых студентов",
                     "type": "integer",
                     "x-order": "0",
                     "example": 0
@@ -4023,6 +3749,9 @@
         "GetLessonsResponse": {
             "description": "Содержит массив занятий в курсе",
             "type": "object",
+            "required": [
+                "lessons"
+            ],
             "properties": {
                 "lessons": {
                     "description": "Массив занятий",
@@ -4051,9 +3780,28 @@
                 }
             }
         },
+        "GetTaskRequest": {
+            "description": "Идентифицирует задание по его UUID",
+            "type": "object",
+            "required": [
+                "task_id"
+            ],
+            "properties": {
+                "task_id": {
+                    "description": "ID задания",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-order": "0",
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
+                }
+            }
+        },
         "GetTaskResponse": {
             "description": "Возвращает полные данные задания",
             "type": "object",
+            "required": [
+                "task"
+            ],
             "properties": {
                 "task": {
                     "description": "Объект задания",
@@ -4064,10 +3812,7 @@
                     ],
                     "x-order": "0"
                 }
-            },
-            "required": [
-                "task"
-            ]
+            }
         },
         "GetTasksForStudentResponse": {
             "description": "Содержит задания с информацией о статусе выполнения",
@@ -4089,6 +3834,9 @@
         "GetTasksResponse": {
             "description": "Содержит массив заданий в курсе",
             "type": "object",
+            "required": [
+                "tasks"
+            ],
             "properties": {
                 "tasks": {
                     "description": "Массив заданий",
@@ -4098,47 +3846,44 @@
                     },
                     "x-order": "0"
                 }
-            },
-            "required": [
-                "tasks"
-            ]
+            }
         },
         "GradeTaskRequest": {
             "type": "object",
             "required": [
-                "task_id",
-                "student_id",
+                "completed",
                 "score",
-                "completed"
+                "student_id",
+                "task_id"
             ],
             "properties": {
-                "task_id": {
-                    "type": "string",
-                    "format": "uuid",
-                    "example": "5a430d16-851d-45a9-b55b-15838785adea"
+                "completed": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "score": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0,
+                    "example": 0
                 },
                 "student_id": {
                     "type": "string",
                     "format": "uuid",
                     "example": "21dad0c3-dcea-4c19-b501-fb2fe888f683"
                 },
-                "score": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Итоговый балл студента от 0 до max_score включительно.",
-                    "example": 13,
-                    "format": "int32",
-                    "maximum": 2147483647
-                },
-                "completed": {
-                    "type": "boolean",
-                    "description": "Значение отметки выполнения, которое выставляет преподаватель.",
-                    "example": true
+                "task_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "5a430d16-851d-45a9-b55b-15838785adea"
                 }
             }
         },
         "JoinByCodeRequest": {
             "type": "object",
+            "required": [
+                "code"
+            ],
             "properties": {
                 "code": {
                     "description": "Код приглашения",
@@ -4163,10 +3908,14 @@
         },
         "JoinPublicCourseRequest": {
             "type": "object",
+            "required": [
+                "course_id"
+            ],
             "properties": {
                 "course_id": {
                     "description": "ID курса",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 }
@@ -4187,30 +3936,61 @@
         },
         "LabAttempt": {
             "type": "object",
+            "required": [
+                "attempt_id",
+                "checkpoint_version",
+                "repository_url",
+                "status",
+                "student_id",
+                "submitted_at",
+                "task_id"
+            ],
             "properties": {
                 "attempt_id": {
                     "type": "string",
                     "format": "uuid"
                 },
                 "checkpoint_version": {
+                    "description": "Версия стенда, закреплённая за попыткой.",
                     "type": "integer",
-                    "example": 1,
-                    "description": "Версия стенда, закреплённая за попыткой при её создании.",
+                    "minimum": 1,
+                    "example": 1
+                },
+                "max_score": {
+                    "type": "integer",
                     "minimum": 1
                 },
                 "message": {
+                    "description": "Диагностика, доступная преподавателю, если получена от Runner.",
+                    "type": "string"
+                },
+                "phase": {
+                    "description": "Фаза выполнения. Номер и количество тестов появляются после первого события о тесте.",
                     "type": "string",
-                    "description": "Диагностика, если доступна преподавателю. Для текста статуса используйте verdict и reason."
+                    "enum": [
+                        "loading",
+                        "starting",
+                        "checking"
+                    ]
+                },
+                "reason": {
+                    "type": "string"
                 },
                 "repository_url": {
                     "type": "string",
-                    "example": "https://github.com/XpozitiveZ/clouds-vms"
+                    "format": "uri",
+                    "example": "https://github.com/student/solution"
                 },
                 "revision": {
-                    "description": "Полный SHA коммита в нижнем регистре. Если SHA указан в запросе, поле уже присутствует при постановке в очередь. При проверке HEAD без явного SHA поле появляется в итоговом результате, если удалось определить коммит.",
+                    "description": "SHA в нижнем регистре. При проверке HEAD появляется после определения коммита.",
                     "type": "string",
-                    "pattern": "^[0-9a-f]{40}$",
-                    "example": "24caaef4f317ade0e44f4a14c0d0d5d0da983363"
+                    "maxLength": 40,
+                    "minLength": 40
+                },
+                "score": {
+                    "description": "Балл проверяющего скрипта. Итоговый балл задания доступен в списке заданий или статусов студентов.",
+                    "type": "integer",
+                    "minimum": 0
                 },
                 "status": {
                     "type": "string",
@@ -4221,8 +4001,7 @@
                         "failed",
                         "error"
                     ],
-                    "example": "queued",
-                    "description": "Состояние попытки. queued — в очереди, running — выполняется, passed — завершена с OK. Для failed и error используйте итоговый verdict и, при наличии, reason."
+                    "example": "queued"
                 },
                 "student_id": {
                     "type": "string",
@@ -4230,75 +4009,36 @@
                 },
                 "submitted_at": {
                     "type": "string",
-                    "format": "date-time",
-                    "example": "2026-12-08T10:00:00Z"
+                    "format": "date-time"
                 },
                 "task_id": {
                     "type": "string",
                     "format": "uuid"
                 },
-                "phase": {
-                    "description": "Текущая фаза при status=running. loading включает загрузку репозитория, запуск ВМ и передачу файлов в worker. starting соответствует make start. checking означает проверку. Фаза появляется после первого события от Runner.",
-                    "type": "string",
-                    "enum": [
-                        "loading",
-                        "starting",
-                        "checking"
-                    ],
-                    "example": "checking"
-                },
                 "test_number": {
-                    "description": "Номер теста с единицы. Появляется после первого события о тесте и сохраняется в итоговой попытке.",
                     "type": "integer",
-                    "minimum": 1,
-                    "example": 2
+                    "minimum": 1
                 },
                 "test_total": {
-                    "description": "Общее количество тестов. Передаётся вместе с test_number.",
                     "type": "integer",
-                    "minimum": 1,
-                    "example": 3
+                    "minimum": 1
                 },
                 "verdict": {
-                    "description": "Итоговый код. OK — проверка завершилась и рассчитаны баллы, в том числе 0. RE — ошибка выполнения, TL — превышен лимит времени.",
+                    "description": "Итоговый код. OK означает завершённую проверку, RE ошибку выполнения, TL превышение лимита времени.",
                     "type": "string",
                     "enum": [
                         "OK",
                         "RE",
                         "TL"
-                    ],
-                    "example": "OK"
-                },
-                "reason": {
-                    "description": "Код причины для RE или TL. START_FAILED означает ошибку запуска решения через make start, а TIME_LIMIT — превышение лимита времени. Другие коды Runner: FETCH_FAILED, CHECKER_ERROR, INFRA_ERROR, CLEANUP_FAILED, INTERRUPTED.",
-                    "type": "string",
-                    "example": "START_FAILED"
-                },
-                "score": {
-                    "description": "Балл, полученный от проверяющего скрипта. Передаётся с verdict=OK.",
-                    "type": "integer",
-                    "minimum": 0,
-                    "example": 0
-                },
-                "max_score": {
-                    "description": "Максимальный балл проверяющего скрипта. Передаётся вместе с score.",
-                    "type": "integer",
-                    "minimum": 1,
-                    "example": 20
+                    ]
                 }
-            },
-            "required": [
-                "attempt_id",
-                "checkpoint_version",
-                "repository_url",
-                "status",
-                "student_id",
-                "submitted_at",
-                "task_id"
-            ]
+            }
         },
         "LabAttemptsResponse": {
             "type": "object",
+            "required": [
+                "attempts"
+            ],
             "properties": {
                 "attempts": {
                     "type": "array",
@@ -4306,32 +4046,28 @@
                         "$ref": "#/definitions/LabAttempt"
                     }
                 }
-            },
-            "required": [
-                "attempts"
-            ]
+            }
         },
         "LabConfig": {
             "type": "object",
             "required": [
-                "check_script",
                 "image",
                 "template"
             ],
             "properties": {
                 "check_script": {
-                    "description": "Содержимое check.py в UTF-8, до 64 КиБ. Runner передаёт LAB_WORKER_HOST=worker и LAB_START_FILE. Скрипт передаёт JSON-события ready, test и result в stdout.",
+                    "description": "Содержимое check.py в UTF-8, до 64 КиБ. При создании lab обязательно. В ответе доступно преподавателю.",
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 65536
+                    "maxLength": 65536,
+                    "minLength": 1
                 },
                 "image": {
-                    "description": "Имя базового образа для worker и checker из GET /api/tasks/lab/templates.",
+                    "description": "Базовый образ из каталога GET /api/tasks/lab/templates.",
                     "type": "string",
-                    "example": "resolute-server-cloudimg-amd64.img"
+                    "example": "ubuntu-24.04.img"
                 },
                 "network": {
-                    "description": "isolated разрешает связь worker и checker. nat добавляет исходящий доступ IPv4. Runner загружает код с GitHub до запуска решения при обоих профилях.",
+                    "description": "Профиль isolated разрешает связь worker и checker. Профиль nat добавляет исходящий доступ IPv4.",
                     "type": "string",
                     "default": "isolated",
                     "enum": [
@@ -4340,21 +4076,18 @@
                     ]
                 },
                 "packages": {
-                    "description": "Имена пакетов APT для контрольной точки. Допускается до 50 пакетов.",
+                    "description": "До 50 имён APT-пакетов для установки при подготовке контрольной точки.",
                     "type": "array",
                     "items": {
-                        "type": "string",
-                        "pattern": "^[a-z0-9][a-z0-9+.-]*(:[a-z0-9]+)?$"
+                        "type": "string"
                     },
                     "example": [
-                        "make",
-                        "git",
-                        "python3"
-                    ],
-                    "maxItems": 50
+                        "curl",
+                        "make"
+                    ]
                 },
                 "setup_script": {
-                    "description": "Содержимое setup.sh в UTF-8, до 64 КиБ. Runner запускает файл через sudo при подготовке checker.",
+                    "description": "Содержимое setup.sh в UTF-8, до 64 КиБ. В ответе доступно преподавателю.",
                     "type": "string",
                     "maxLength": 65536
                 },
@@ -4365,40 +4098,52 @@
                     ],
                     "example": "virtual-machines"
                 },
-                "worker_image": {
-                    "description": "Имя файла дополнительного образа для решения в каталоге Runner /var/lib/libvirt/images/clouds/images. Он предоставляется внутри worker.",
-                    "type": "string",
-                    "example": "resolute-server-cloudimg-amd64.img"
-                },
                 "timeout_seconds": {
-                    "description": "Общий лимит попытки в секундах. При превышении возвращается TL.",
+                    "description": "Лимит времени попытки в секундах. При превышении возвращается TL.",
                     "type": "integer",
-                    "minimum": 1,
-                    "default": 900,
-                    "example": 900,
                     "format": "int32",
-                    "maximum": 2147483647
+                    "default": 900,
+                    "minimum": 1
+                },
+                "worker_image": {
+                    "description": "Имя дополнительного образа для worker из того же каталога образов.",
+                    "type": "string"
                 }
             }
         },
         "LabDetails": {
             "type": "object",
+            "required": [
+                "checkpoint_version",
+                "image",
+                "max_score",
+                "provisioning_status",
+                "template"
+            ],
             "properties": {
                 "check_script": {
-                    "description": "Доступно преподавателю.",
-                    "type": "string"
+                    "description": "Содержимое check.py в UTF-8, до 64 КиБ. При создании lab обязательно. В ответе доступно преподавателю.",
+                    "type": "string",
+                    "maxLength": 65536,
+                    "minLength": 1
                 },
                 "checkpoint_version": {
                     "type": "integer",
-                    "example": 1,
-                    "minimum": 1
+                    "minimum": 1,
+                    "example": 1
                 },
                 "image": {
+                    "description": "Базовый образ из каталога GET /api/tasks/lab/templates.",
                     "type": "string",
-                    "example": "resolute-server-cloudimg-amd64.img"
+                    "example": "ubuntu-24.04.img"
+                },
+                "max_score": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 20
                 },
                 "network": {
-                    "description": "isolated разрешает связь worker и checker. nat добавляет исходящий доступ IPv4. Runner загружает код с GitHub до запуска решения при обоих профилях.",
+                    "description": "Профиль isolated разрешает связь worker и checker. Профиль nat добавляет исходящий доступ IPv4.",
                     "type": "string",
                     "default": "isolated",
                     "enum": [
@@ -4407,96 +4152,73 @@
                     ]
                 },
                 "packages": {
+                    "description": "До 50 имён APT-пакетов для установки при подготовке контрольной точки.",
                     "type": "array",
                     "items": {
                         "type": "string"
-                    }
+                    },
+                    "example": [
+                        "curl",
+                        "make"
+                    ]
+                },
+                "provisioning_message": {
+                    "description": "Сообщение диагностики для преподавателя, если доступно.",
+                    "type": "string"
+                },
+                "provisioning_reason": {
+                    "description": "Код причины сбоя подготовки для преподавателя.",
+                    "type": "string"
+                },
+                "provisioning_stage": {
+                    "description": "Этап подготовки, доступный преподавателю при ошибке.",
+                    "type": "string"
+                },
+                "provisioning_status": {
+                    "description": "Состояние подготовки текущей версии. Состояние ready разрешает сдачу, error означает ошибку подготовки.",
+                    "type": "string",
+                    "enum": [
+                        "not_prepared",
+                        "preparing",
+                        "worker_ready",
+                        "checker_ready",
+                        "ready",
+                        "error"
+                    ],
+                    "example": "ready"
                 },
                 "setup_script": {
-                    "description": "Доступно преподавателю.",
-                    "type": "string"
+                    "description": "Содержимое setup.sh в UTF-8, до 64 КиБ. В ответе доступно преподавателю.",
+                    "type": "string",
+                    "maxLength": 65536
                 },
                 "template": {
                     "type": "string",
                     "enum": [
                         "virtual-machines"
-                    ]
-                },
-                "worker_image": {
-                    "description": "Имя файла дополнительного образа для решения в каталоге Runner /var/lib/libvirt/images/clouds/images. Он предоставляется внутри worker.",
-                    "type": "string",
-                    "example": "resolute-server-cloudimg-amd64.img"
+                    ],
+                    "example": "virtual-machines"
                 },
                 "timeout_seconds": {
-                    "description": "Общий лимит попытки в секундах. При превышении возвращается TL.",
+                    "description": "Лимит времени попытки в секундах. При превышении возвращается TL.",
                     "type": "integer",
-                    "minimum": 1,
+                    "format": "int32",
                     "default": 900,
-                    "example": 900
+                    "minimum": 1
                 },
-                "max_score": {
-                    "description": "Максимальный балл задания. Для лабораторной обязателен при создании.",
-                    "type": "integer",
-                    "minimum": 1,
-                    "example": 20
-                },
-                "provisioning_status": {
-                    "$ref": "#/definitions/LabProvisioningStatus"
-                },
-                "provisioning_message": {
-                    "type": "string",
-                    "description": "Диагностика подготовки для преподавателя, если доступна.",
-                    "example": "setup.sh завершился с кодом 1"
-                },
-                "provisioning_stage": {
-                    "type": "string",
-                    "example": "setup",
-                    "description": "Этап, на котором остановилась подготовка. Доступен преподавателю при provisioning_status=error."
-                },
-                "provisioning_reason": {
-                    "type": "string",
-                    "example": "SETUP_FAILED",
-                    "description": "Стабильный код причины сбоя подготовки для преподавателя."
-                }
-            },
-            "required": [
-                "checkpoint_version",
-                "image",
-                "max_score",
-                "network",
-                "provisioning_status",
-                "template",
-                "timeout_seconds"
-            ]
-        },
-        "LabProvisioningStatus": {
-            "type": "string",
-            "description": "Статус подготовки текущей версии. Для преподавателя not_prepared означает «ВМ не подготовлена», preparing — «ВМ готовится», worker_ready — «Worker готов», checker_ready — «Checker готов», ready — «ВМ подготовлена», error — «ВМ не работает». Для студента покажите «ВМ подготовлена» при ready, «ВМ не работает» при error и «ВМ не подготовлена» для остальных состояний.",
-            "enum": [
-                "not_prepared",
-                "preparing",
-                "worker_ready",
-                "checker_ready",
-                "ready",
-                "error"
-            ],
-            "example": "ready"
-        },
-        "LabRequest": {
-            "type": "object",
-            "required": [
-                "task_id"
-            ],
-            "properties": {
-                "task_id": {
-                    "type": "string",
-                    "format": "uuid",
-                    "example": "5a430d16-851d-45a9-b55b-15838785adea"
+                "worker_image": {
+                    "description": "Имя дополнительного образа для worker из того же каталога образов.",
+                    "type": "string"
                 }
             }
         },
         "LabTemplate": {
             "type": "object",
+            "required": [
+                "id",
+                "images",
+                "title"
+            ],
             "properties": {
                 "id": {
                     "type": "string",
@@ -4508,22 +4230,20 @@
                         "type": "string"
                     },
                     "example": [
-                        "resolute-server-cloudimg-amd64.img"
+                        "ubuntu-24.04.img"
                     ]
                 },
                 "title": {
                     "type": "string",
                     "example": "Virtual Machines"
                 }
-            },
-            "required": [
-                "id",
-                "title",
-                "images"
-            ]
+            }
         },
         "LabTemplatesResponse": {
             "type": "object",
+            "required": [
+                "templates"
+            ],
             "properties": {
                 "templates": {
                     "type": "array",
@@ -4531,18 +4251,19 @@
                         "$ref": "#/definitions/LabTemplate"
                     }
                 }
-            },
-            "required": [
-                "templates"
-            ]
+            }
         },
         "LeaveCourseRequest": {
             "description": "Текущий пользователь покидает курс",
             "type": "object",
+            "required": [
+                "course_id"
+            ],
             "properties": {
                 "course_id": {
                     "description": "ID курса",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 }
@@ -4675,11 +4396,15 @@
         },
         "ResetLabCheckpointResponse": {
             "type": "object",
+            "required": [
+                "checkpoint_version",
+                "provisioning_status"
+            ],
             "properties": {
                 "checkpoint_version": {
                     "type": "integer",
-                    "example": 2,
-                    "minimum": 1
+                    "minimum": 1,
+                    "example": 2
                 },
                 "provisioning_status": {
                     "type": "string",
@@ -4688,52 +4413,19 @@
                     ],
                     "example": "not_prepared"
                 }
-            },
-            "required": [
-                "checkpoint_version",
-                "provisioning_status"
-            ]
-        },
-        "ReviewTaskRequest": {
-            "type": "object",
-            "required": [
-                "accepted",
-                "student_id",
-                "submission_version",
-                "task_id"
-            ],
-            "properties": {
-                "accepted": {
-                    "description": "true — принять ответ, false — вернуть на доработку. Поле обязательно в обоих случаях.",
-                    "type": "boolean",
-                    "example": false
-                },
-                "student_id": {
-                    "description": "ID студента из выбранной записи списка статусов.",
-                    "type": "string",
-                    "format": "uuid",
-                    "example": "21dad0c3-dcea-4c19-b501-fb2fe888f683"
-                },
-                "submission_version": {
-                    "description": "Версия ответа из той же записи списка статусов.",
-                    "type": "integer",
-                    "minimum": 1,
-                    "example": 1
-                },
-                "task_id": {
-                    "description": "ID текстового задания.",
-                    "type": "string",
-                    "format": "uuid",
-                    "example": "5a430d16-851d-45a9-b55b-15838785adea"
-                }
             }
         },
         "RevokeInviteRequest": {
             "type": "object",
+            "required": [
+                "code",
+                "course_id"
+            ],
             "properties": {
                 "course_id": {
                     "description": "ID курса",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
@@ -4762,7 +4454,7 @@
                     "type": "string",
                     "format": "uuid",
                     "x-order": "0",
-                    "example": "5a430d16-851d-45a9-b55b-15838785adea"
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
                 "course_id": {
                     "description": "Идентификатор курса",
@@ -4783,7 +4475,7 @@
                     "example": "Решить задачи по алгоритмам"
                 },
                 "completed": {
-                    "description": "Отметка выполнения за этим студентом. Для checkbox может меняться студентом. Для lab устанавливается по результату успешной проверки или преподавателем.",
+                    "description": "Статус выполнения",
                     "type": "boolean",
                     "x-order": "4",
                     "example": false
@@ -4800,51 +4492,24 @@
                     "x-order": "6",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
+                "max_score": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 1
+                },
+                "score": {
+                    "description": "Итоговый балл. Отсутствует до выставления оценки.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "example": 0
+                },
                 "task_type": {
-                    "description": "Тип задания. Поддерживаются checkbox и lab.",
                     "type": "string",
                     "enum": [
                         "checkbox",
                         "lab"
                     ],
-                    "example": "text"
-                },
-                "max_score": {
-                    "description": "Максимальный балл задания. Поле отсутствует, если максимум не задан.",
-                    "type": "integer",
-                    "minimum": 1,
-                    "example": 20
-                },
-                "score": {
-                    "description": "Итоговый балл этого студента за задание. Поле отсутствует до выставления балла. Балл 0 учитывается.",
-                    "type": "integer",
-                    "minimum": 0,
-                    "example": 13
-                }
-            }
-        },
-        "SubmissionResult": {
-            "type": "object",
-            "required": [
-                "submission_status",
-                "submission_version"
-            ],
-            "properties": {
-                "submission_status": {
-                    "description": "Статус после операции. Сдача возвращает submitted, проверка возвращает accepted или returned.",
-                    "type": "string",
-                    "enum": [
-                        "submitted",
-                        "accepted",
-                        "returned"
-                    ],
-                    "example": "submitted"
-                },
-                "submission_version": {
-                    "description": "Версия сданного или проверенного ответа.",
-                    "type": "integer",
-                    "minimum": 1,
-                    "example": 1
+                    "example": "checkbox"
                 }
             }
         },
@@ -4861,50 +4526,18 @@
                     "maxLength": 16384
                 },
                 "repository_url": {
-                    "description": "URL публичного репозитория GitHub.",
+                    "description": "HTTPS URL публичного репозитория GitHub.",
                     "type": "string",
-                    "example": "https://github.com/XpozitiveZ/clouds-vms",
                     "format": "uri",
-                    "pattern": "^https://github\\.com/[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+/?$",
-                    "maxLength": 2048
+                    "maxLength": 2048,
+                    "example": "https://github.com/student/solution"
                 },
                 "revision": {
-                    "description": "Полный SHA коммита из 40 шестнадцатеричных символов. Если поле отсутствует, Runner определяет HEAD при загрузке репозитория и закрепляет полученный SHA за попыткой.",
+                    "description": "SHA коммита из 40 шестнадцатеричных символов. При пустом значении Runner использует HEAD.",
                     "type": "string",
-                    "maxLength": 40,
-                    "minLength": 40,
-                    "pattern": "^[0-9A-Fa-f]{40}$",
-                    "example": "24caaef4f317ade0e44f4a14c0d0d5d0da983363"
+                    "maxLength": 40
                 },
                 "task_id": {
-                    "type": "string",
-                    "format": "uuid",
-                    "example": "5a430d16-851d-45a9-b55b-15838785adea"
-                }
-            },
-            "example": {
-                "task_id": "5a430d16-851d-45a9-b55b-15838785adea",
-                "repository_url": "https://github.com/XpozitiveZ/clouds-vms",
-                "revision": "24caaef4f317ade0e44f4a14c0d0d5d0da983363",
-                "env_file": "PORT=80\n"
-            }
-        },
-        "SubmitTaskRequest": {
-            "type": "object",
-            "required": [
-                "answer_text",
-                "task_id"
-            ],
-            "properties": {
-                "answer_text": {
-                    "description": "Ответ студента. Должен содержать хотя бы один непробельный символ.",
-                    "type": "string",
-                    "maxLength": 10000,
-                    "minLength": 1,
-                    "example": "Основная мысль текста — …"
-                },
-                "task_id": {
-                    "description": "ID текстового задания.",
                     "type": "string",
                     "format": "uuid",
                     "example": "5a430d16-851d-45a9-b55b-15838785adea"
@@ -4924,7 +4557,7 @@
                     "type": "string",
                     "format": "uuid",
                     "x-order": "0",
-                    "example": "5a430d16-851d-45a9-b55b-15838785adea"
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
                 "course_id": {
                     "description": "Идентификатор курса",
@@ -4956,20 +4589,19 @@
                     "x-order": "5",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
+                "max_score": {
+                    "description": "Максимальный балл, если задан.",
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 1
+                },
                 "task_type": {
-                    "description": "Тип задания. Поддерживаются checkbox и lab.",
                     "type": "string",
                     "enum": [
                         "checkbox",
                         "lab"
                     ],
-                    "example": "text"
-                },
-                "max_score": {
-                    "description": "Максимальный балл задания. Поле отсутствует, если максимум не задан.",
-                    "type": "integer",
-                    "minimum": 1,
-                    "example": 20
+                    "example": "checkbox"
                 }
             }
         },
@@ -4986,35 +4618,38 @@
                     "type": "string",
                     "format": "uuid",
                     "x-order": "1",
-                    "example": "21dad0c3-dcea-4c19-b501-fb2fe888f683"
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
                 "completed": {
-                    "description": "Отметка выполнения за этим студентом. Для checkbox может меняться студентом. Для lab устанавливается по результату успешной проверки или преподавателем.",
+                    "description": "Статус выполнения",
                     "type": "boolean",
                     "x-order": "2",
-                    "example": false
+                    "example": true
                 },
                 "max_score": {
-                    "description": "Максимальный балл задания. Поле отсутствует, если максимум не задан.",
                     "type": "integer",
-                    "minimum": 1,
-                    "example": 20
+                    "format": "int32",
+                    "minimum": 1
                 },
                 "score": {
-                    "description": "Итоговый балл этого студента за задание. Поле отсутствует до выставления балла. Балл 0 учитывается.",
+                    "description": "Итоговый балл. Значение 0 означает выставленную оценку.",
                     "type": "integer",
                     "minimum": 0,
-                    "example": 13
+                    "example": 0
                 }
             }
         },
         "UpdateCourseRequest": {
             "description": "Позволяет частично обновить данные курса",
             "type": "object",
+            "required": [
+                "course_id"
+            ],
             "properties": {
                 "course_id": {
                     "description": "ID обновляемого курса",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
@@ -5073,10 +4708,14 @@
         "UpdateLessonRequest": {
             "description": "Позволяет частично обновить данные занятия",
             "type": "object",
+            "required": [
+                "lesson_id"
+            ],
             "properties": {
                 "lesson_id": {
                     "description": "ID занятия",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
                     "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
@@ -5095,8 +4734,11 @@
             }
         },
         "UpdateLessonResponse": {
-            "description": "Пустой ответ при успешном обновлении",
+            "description": "Возвращает обновлённое занятие",
             "type": "object",
+            "required": [
+                "lesson"
+            ],
             "properties": {
                 "lesson": {
                     "allOf": [
@@ -5109,7 +4751,7 @@
             }
         },
         "UpdateMeRequest": {
-            "description": "Обновляются только переданные поля. email, роль и пароль менять нельзя",
+            "description": "Передайте хотя бы одно из полей first_name и last_name. Допустимая длина после удаления пробелов по краям составляет от 1 до 100 символов.",
             "type": "object",
             "properties": {
                 "first_name": {
@@ -5129,13 +4771,16 @@
         "UpdateTaskRequest": {
             "description": "Позволяет обновить данные задания",
             "type": "object",
+            "required": [
+                "task_id"
+            ],
             "properties": {
                 "task_id": {
                     "description": "ID задания",
                     "type": "string",
+                    "format": "uuid",
                     "x-order": "0",
-                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3",
-                    "format": "uuid"
+                    "example": "d277084b-e1f6-4670-825b-53951d20b5d3"
                 },
                 "title": {
                     "description": "Новое название (опционально)",
@@ -5150,17 +4795,12 @@
                     "example": "Новые требования"
                 },
                 "max_score": {
-                    "description": "Новый максимальный балл задания. При отсутствии поля максимум сохраняется.",
+                    "description": "Новый максимальный балл. Если поле пропущено, сохраняется прежнее значение.",
                     "type": "integer",
-                    "minimum": 1,
-                    "example": 20,
                     "format": "int32",
-                    "maximum": 2147483647
+                    "minimum": 1
                 }
-            },
-            "required": [
-                "task_id"
-            ]
+            }
         },
         "UpdateTaskResponse": {
             "description": "Пустой ответ при успешном обновлении",
@@ -5199,43 +4839,6 @@
                     "type": "boolean",
                     "x-order": "4",
                     "example": false
-                }
-            }
-        },
-        "GradeTaskResponse": {
-            "description": "Сохранённая ручная оценка и отметка выполнения конкретного студента.",
-            "type": "object",
-            "required": [
-                "student_id",
-                "completed",
-                "score",
-                "max_score"
-            ],
-            "properties": {
-                "student_id": {
-                    "description": "ID студента",
-                    "type": "string",
-                    "format": "uuid",
-                    "x-order": "1",
-                    "example": "21dad0c3-dcea-4c19-b501-fb2fe888f683"
-                },
-                "completed": {
-                    "description": "Отметка выполнения за этим студентом. Для checkbox может меняться студентом. Для lab устанавливается по результату успешной проверки или преподавателем.",
-                    "type": "boolean",
-                    "x-order": "2",
-                    "example": false
-                },
-                "max_score": {
-                    "description": "Максимальный балл задания. Поле отсутствует, если максимум не задан.",
-                    "type": "integer",
-                    "minimum": 1,
-                    "example": 20
-                },
-                "score": {
-                    "description": "Итоговый балл этого студента за задание. Поле отсутствует до выставления балла. Балл 0 учитывается.",
-                    "type": "integer",
-                    "minimum": 0,
-                    "example": 13
                 }
             }
         }

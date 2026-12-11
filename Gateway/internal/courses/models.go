@@ -82,9 +82,9 @@ type CreateCourseRequest struct {
 	// ID преподавателя
 	UserID string `json:"user_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0" swaggerignore:"true"`
 	// Название курса
-	Title string `json:"title" example:"Основы программирования" extensions:"x-order=1"`
+	Title string `json:"title" validate:"required" example:"Основы программирования" extensions:"x-order=1"`
 	// Описание курса
-	Description string `json:"description" example:"Базовый курс по алгоритмам" extensions:"x-order=2"`
+	Description string `json:"description" validate:"required" example:"Базовый курс по алгоритмам" extensions:"x-order=2"`
 	// Курс виден ученикам (по умолчанию true). false — черновик, виден только учителю
 	Visibility *bool `json:"visibility,omitempty" example:"true" extensions:"x-order=3"`
 	// Дата начала (опционально)
@@ -222,7 +222,7 @@ func NewGetCoursesResponse(resp *pb.GetCoursesResponse) GetCoursesResponse {
 // @Description Позволяет частично обновить данные курса
 type UpdateCourseRequest struct {
 	// ID обновляемого курса
-	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	CourseID string `json:"course_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// Новое название (опционально)
 	Title *string `json:"title,omitempty" example:"Продвинутое программирование" extensions:"x-order=1"`
 	// Новое описание (опционально)
@@ -276,7 +276,7 @@ func NewUpdateCourseResponse(resp *pb.UpdateCourseResponse) UpdateCourseResponse
 // @Description Требует ID курса для удаления
 type DeleteCourseRequest struct {
 	// ID удаляемого курса
-	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	CourseID string `json:"course_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 } // @name DeleteCourseRequest
 
 func NewDeleteCourseRequest(req DeleteCourseRequest) *pb.DeleteCourseRequest {
@@ -303,11 +303,11 @@ func NewDeleteCourseResponse(resp *pb.DeleteCourseResponse) DeleteCourseResponse
 // @Description Добавляет студента на курс
 type EnrollUserRequest struct {
 	// ID курса
-	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	CourseID string `json:"course_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// ID студента (либо user_id, либо email)
-	UserID string `json:"user_id,omitempty" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=1"`
+	UserID string `json:"user_id,omitempty" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=1"`
 	// Email студента (альтернатива user_id)
-	Email string `json:"email,omitempty" example:"student@example.com" extensions:"x-order=2"`
+	Email string `json:"email,omitempty" format:"email" example:"student@example.com" extensions:"x-order=2"`
 } // @name EnrollUserRequest
 
 func NewEnrollUserRequest(req EnrollUserRequest) *pb.EnrollUserRequest {
@@ -337,9 +337,9 @@ func NewEnrollUserResponse(resp *pb.EnrollUserResponse) EnrollUserResponse {
 // @Description Удаляет студента с курса
 type ExpelUserRequest struct {
 	// ID курса
-	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	CourseID string `json:"course_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// ID студента
-	UserID string `json:"user_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=1"`
+	UserID string `json:"user_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=1"`
 } // @name ExpelUserRequest
 
 func NewExpelUserRequest(req ExpelUserRequest) *pb.ExpelUserRequest {
@@ -428,7 +428,7 @@ func NewIsMemberResponse(resp *pb.IsMemberResponse) IsMemberResponse {
 type GetCourseStudentsRequest struct {
 	// ID курса
 	CourseID string `schema:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
-	// Начальный индекс (для пагинации)
+	// Номер страницы с нуля
 	Index int32 `schema:"index" example:"0" extensions:"x-order=1"`
 	// Лимит записей (для пагинации)
 	Limit int32 `schema:"limit" example:"10" extensions:"x-order=2"`
@@ -445,7 +445,7 @@ func NewGetCourseStudentsRequest(req GetCourseStudentsRequest) *pb.GetCourseStud
 // GetCourseStudentsResponse - список студентов
 // @Description Содержит массив студентов с информацией о пагинации
 type GetCourseStudentsResponse struct {
-	// Текущий индекс
+	// Номер страницы из запроса плюс число возвращённых студентов
 	Index int32 `json:"index" example:"0" extensions:"x-order=0"`
 	// Общее количество студентов
 	Total int32 `json:"total" example:"100" extensions:"x-order=1"`
@@ -477,7 +477,7 @@ func NewGetCourseStudentsResponse(resp *pb.GetCourseStudentsResponse) GetCourseS
 // @Description Текущий пользователь покидает курс
 type LeaveCourseRequest struct {
 	// ID курса
-	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	CourseID string `json:"course_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// Заполняется из токена
 	UserID string `json:"-"`
 } // @name LeaveCourseRequest
@@ -491,11 +491,11 @@ type LeaveCourseResponse struct {
 // @Description Создаёт код приглашения на курс
 type CreateInviteRequest struct {
 	// ID курса
-	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
-	// Срок действия (необязательно)
-	ExpiresAt *time.Time `json:"expires_at,omitempty" extensions:"x-order=1"`
+	CourseID string `json:"course_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	// Необязательный срок действия в будущем
+	ExpiresAt *time.Time `json:"expires_at,omitempty" format:"date-time" extensions:"x-order=1"`
 	// Максимальное число использований (необязательно)
-	MaxUses *int32 `json:"max_uses,omitempty" example:"30" extensions:"x-order=2"`
+	MaxUses *int32 `json:"max_uses,omitempty" format:"int32" minimum:"1" example:"30" extensions:"x-order=2"`
 	// Заполняется из токена
 	UserID string `json:"-"`
 } // @name CreateInviteRequest
@@ -517,9 +517,9 @@ type CreateInviteResponse struct {
 // RevokeInviteRequest - запрос отзыва приглашения
 type RevokeInviteRequest struct {
 	// ID курса
-	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	CourseID string `json:"course_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// Код приглашения
-	Code string `json:"code" example:"a1b2c3d4e5f6a1b2c3d4e5f6" extensions:"x-order=1"`
+	Code string `json:"code" validate:"required" example:"a1b2c3d4e5f6a1b2c3d4e5f6" extensions:"x-order=1"`
 } // @name RevokeInviteRequest
 
 // RevokeInviteResponse - результат отзыва приглашения
@@ -528,7 +528,7 @@ type RevokeInviteResponse struct{} // @name RevokeInviteResponse
 // JoinByCodeRequest - запрос вступления по коду
 type JoinByCodeRequest struct {
 	// Код приглашения
-	Code string `json:"code" example:"a1b2c3d4e5f6a1b2c3d4e5f6" extensions:"x-order=0"`
+	Code string `json:"code" validate:"required" example:"a1b2c3d4e5f6a1b2c3d4e5f6" extensions:"x-order=0"`
 	// Заполняется из токена
 	UserID string `json:"-"`
 } // @name JoinByCodeRequest
@@ -608,7 +608,7 @@ type ListPublicCoursesResponse struct {
 // JoinPublicCourseRequest - запрос вступления в публичный курс
 type JoinPublicCourseRequest struct {
 	// ID курса
-	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	CourseID string `json:"course_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// Заполняется из токена
 	UserID string `json:"-"`
 } // @name JoinPublicCourseRequest

@@ -9,10 +9,11 @@ import (
 // Task - основная информация о задании
 // @Description Полная информация о задании в курсе
 type Task struct {
-	TaskType string `json:"task_type"`
-	MaxScore *int32 `json:"max_score,omitempty"`
+	TaskType string `json:"task_type" validate:"required" enums:"checkbox,lab" example:"checkbox"`
+	// Максимальный балл, если задан.
+	MaxScore *int32 `json:"max_score,omitempty" format:"int32" minimum:"1"`
 	// Уникальный идентификатор задания
-	TaskID string `json:"task_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	TaskID string `json:"task_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// Идентификатор курса
 	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=1"`
 	// Идентификатор урока (задание всегда принадлежит уроку)
@@ -28,11 +29,12 @@ type Task struct {
 // StudentTask - информация о задании для студента
 // @Description Расширенная информация о задании с указанием статуса выполнения
 type StudentTask struct {
-	TaskType string `json:"task_type"`
-	MaxScore *int32 `json:"max_score,omitempty"`
-	Score    *int32 `json:"score,omitempty"`
+	TaskType string `json:"task_type" validate:"required" enums:"checkbox,lab" example:"checkbox"`
+	MaxScore *int32 `json:"max_score,omitempty" format:"int32" minimum:"1"`
+	// Итоговый балл. Отсутствует до выставления оценки.
+	Score *int32 `json:"score,omitempty" minimum:"0" example:"0"`
 	// Уникальный идентификатор задания
-	TaskID string `json:"task_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	TaskID string `json:"task_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// Идентификатор курса
 	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=1"`
 	// Идентификатор урока
@@ -42,7 +44,7 @@ type StudentTask struct {
 	// Описание задания
 	Description string `json:"description" example:"Решить задачи по алгоритмам" extensions:"x-order=3"`
 	// Статус выполнения
-	Completed bool `json:"completed" example:"false" extensions:"x-order=4"`
+	Completed bool `json:"completed" validate:"required" example:"false" extensions:"x-order=4"`
 	// Дата создания
 	CreatedAt time.Time `json:"created_at" example:"2023-01-15T10:00:00Z" extensions:"x-order=5"`
 } // @name StudentTask
@@ -50,30 +52,33 @@ type StudentTask struct {
 // TaskStatus - статус выполнения задания
 // @Description Информация о выполнении задания конкретным студентом
 type TaskStatus struct {
-	MaxScore *int32 `json:"max_score,omitempty"`
-	Score    *int32 `json:"score,omitempty"`
+	MaxScore *int32 `json:"max_score,omitempty" format:"int32" minimum:"1"`
+	// Итоговый балл. Значение 0 означает выставленную оценку.
+	Score *int32 `json:"score,omitempty" minimum:"0" example:"0"`
 	// ID задания
 	TaskID string `json:"-" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0" swaggerignore:"true"`
 	// ID студента
-	StudentID string `json:"student_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=1"`
+	StudentID string `json:"student_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=1"`
 	// Статус выполнения
-	Completed bool `json:"completed" example:"true" extensions:"x-order=2"`
+	Completed bool `json:"completed" validate:"required" example:"true" extensions:"x-order=2"`
 } // @name TaskStatus
 
 // CreateTaskRequest - запрос на создание задания
 // @Description Параметры для создания нового задания в курсе
 type CreateTaskRequest struct {
-	TaskType string     `json:"task_type,omitempty"`
-	MaxScore *int32     `json:"max_score,omitempty"`
-	Lab      *LabConfig `json:"lab,omitempty"`
+	TaskType string `json:"task_type,omitempty" enums:"checkbox,lab" default:"checkbox"`
+	// Обязательный максимальный балл для lab.
+	MaxScore *int32 `json:"max_score,omitempty" format:"int32" minimum:"1"`
+	// Обязательная конфигурация для lab.
+	Lab *LabConfig `json:"lab,omitempty"`
 	// ID курса
-	CourseID string `json:"course_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	CourseID string `json:"course_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// ID урока этого курса (обязательно)
-	LessonID string `json:"lesson_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=3"`
+	LessonID string `json:"lesson_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=3"`
 	// Название задания
-	Title string `json:"title" example:"Лабораторная работа 1" extensions:"x-order=1"`
+	Title string `json:"title" validate:"required" example:"Лабораторная работа 1" extensions:"x-order=1"`
 	// Описание задания
-	Description string `json:"description" example:"Реализовать алгоритм сортировки" extensions:"x-order=2"`
+	Description string `json:"description" validate:"required" example:"Реализовать алгоритм сортировки" extensions:"x-order=2"`
 } // @name CreateTaskRequest
 
 func NewCreateTaskRequest(req CreateTaskRequest) *pb.CreateTaskRequest {
@@ -92,7 +97,7 @@ func NewCreateTaskRequest(req CreateTaskRequest) *pb.CreateTaskRequest {
 // @Description Возвращает ID созданного задания
 type CreateTaskResponse struct {
 	// ID созданного задания
-	TaskID string `json:"task_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	TaskID string `json:"task_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 } // @name CreateTaskResponse
 
 func NewCreateTaskResponse(resp *pb.CreateTaskResponse) CreateTaskResponse {
@@ -102,10 +107,10 @@ func NewCreateTaskResponse(resp *pb.CreateTaskResponse) CreateTaskResponse {
 }
 
 // GetTaskRequest - запрос информации о задании
-// @Description Требует ID курса и задания для получения данных
+// @Description Идентифицирует задание по его UUID
 type GetTaskRequest struct {
 	// ID задания
-	TaskID string `json:"task_id" schema:"task_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	TaskID string `json:"task_id" validate:"required" format:"uuid" schema:"task_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 } // @name GetTaskRequest
 
 func NewGetTaskRequest(req GetTaskRequest) *pb.GetTaskRequest {
@@ -118,7 +123,7 @@ func NewGetTaskRequest(req GetTaskRequest) *pb.GetTaskRequest {
 // @Description Возвращает полные данные задания
 type GetTaskResponse struct {
 	// Объект задания
-	Task Task `json:"task" extensions:"x-order=0"`
+	Task Task `json:"task" validate:"required" extensions:"x-order=0"`
 } // @name GetTaskResponse
 
 func NewGetTaskResponse(resp *pb.GetTaskResponse) GetTaskResponse {
@@ -157,7 +162,7 @@ func NewGetStudentStatusesRequest(req GetStudentStatusesRequest) *pb.GetStudentS
 // @Description Содержит статусы выполнения задания студентами
 type GetStudentStatusesResponse struct {
 	// Массив статусов
-	Statuses []TaskStatus `json:"statuses" extensions:"x-order=0"`
+	Statuses []TaskStatus `json:"statuses" validate:"required" extensions:"x-order=0"`
 } // @name GetStudentStatusesResponse
 
 func NewGetStudentStatusesResponse(resp *pb.GetStudentStatusesResponse) GetStudentStatusesResponse {
@@ -199,7 +204,7 @@ func NewGetTasksRequest(req GetTasksRequest) *pb.GetTasksRequest {
 // @Description Содержит массив заданий в курсе
 type GetTasksResponse struct {
 	// Массив заданий
-	Tasks []Task `json:"tasks" extensions:"x-order=0"`
+	Tasks []Task `json:"tasks" validate:"required" extensions:"x-order=0"`
 } // @name GetTasksResponse
 
 func NewGetTasksResponse(resp *pb.GetTasksResponse) GetTasksResponse {
@@ -249,7 +254,7 @@ func NewGetTasksForStudentRequest(req GetTasksForStudentRequest) *pb.GetTasksFor
 // @Description Содержит задания с информацией о статусе выполнения
 type GetTasksForStudentResponse struct {
 	// Массив заданий со статусами
-	Tasks []StudentTask `json:"tasks" extensions:"x-order=0"`
+	Tasks []StudentTask `json:"tasks" validate:"required" extensions:"x-order=0"`
 } // @name GetTasksForStudentResponse
 
 func NewGetTasksForStudentResponse(resp *pb.GetTasksForStudentResponse) GetTasksForStudentResponse {
@@ -278,9 +283,10 @@ func NewGetTasksForStudentResponse(resp *pb.GetTasksForStudentResponse) GetTasks
 // UpdateTaskRequest - запрос обновления задания
 // @Description Позволяет обновить данные задания
 type UpdateTaskRequest struct {
-	MaxScore *int32 `json:"max_score,omitempty"`
+	// Новый максимальный балл. Если поле пропущено, сохраняется прежнее значение.
+	MaxScore *int32 `json:"max_score,omitempty" format:"int32" minimum:"1"`
 	// ID задания
-	TaskID string `json:"task_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	TaskID string `json:"task_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// Новое название (опционально)
 	Title *string `json:"title,omitempty" example:"Обновленное название" extensions:"x-order=1"`
 	// Новое описание (опционально)
@@ -310,9 +316,9 @@ func NewUpdateTaskResponse(resp *pb.UpdateTaskResponse) UpdateTaskResponse {
 type ChangeStatusTaskRequest struct {
 	StudentID string `json:"-" swaggerignore:"true"`
 	// ID задания
-	TaskID string `json:"task_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	TaskID string `json:"task_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 	// Статус выполнения задания
-	Completed bool `json:"completed" example:"true" extensions:"x-order=1"`
+	Completed bool `json:"completed" default:"false" example:"true" extensions:"x-order=1"`
 } // @name ChangeStatusTaskRequest
 
 func NewChangeStatusTaskRequest(req ChangeStatusTaskRequest) *pb.ChangeStatusTaskRequest {
@@ -333,10 +339,10 @@ func NewChangeStatusTaskResponse(resp *pb.ChangeStatusTaskResponse) ChangeStatus
 }
 
 // DeleteTaskRequest - запрос удаления задания
-// @Description Требует ID курса и задания для удаления
+// @Description Удаляет задание по его UUID
 type DeleteTaskRequest struct {
 	// ID задания
-	TaskID string `json:"task_id" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
+	TaskID string `json:"task_id" validate:"required" format:"uuid" example:"d277084b-e1f6-4670-825b-53951d20b5d3" extensions:"x-order=0"`
 } // @name DeleteTaskRequest
 
 func NewDeleteTaskRequest(req DeleteTaskRequest) *pb.DeleteTaskRequest {

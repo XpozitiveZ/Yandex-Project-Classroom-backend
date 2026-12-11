@@ -61,13 +61,14 @@ func (s *Server) LoginHandler(w http.ResponseWriter, r *http.Request) {
 
 // RefreshHandler обновляет токен доступа
 // @Summary Обновление токена
-// @Description Генерирует новую пару токенов по refresh-токену
+// @Description Возвращает новый access-токен по действующему refresh-токену. Refresh-токен остаётся действительным до истечения срока или отзыва.
 // @Tags Auth
 // @Accept json
 // @Produce json
 // @Param request body auth.RefreshRequest true "Refresh токен"
 // @Success 200 {object} auth.RefreshResponse
-// @Failure 401 {object} ErrorResponse "Неверный refresh-токен"
+// @Failure 400 {object} ErrorResponse "Некорректное тело запроса"
+// @Failure 401 {object} ErrorResponse "Недействительный или просроченный refresh-токен"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
 // @Router /auth/refresh [post]
@@ -86,13 +87,14 @@ func (s *Server) RefreshHandler(w http.ResponseWriter, r *http.Request) {
 
 // LogoutHandler выходит из системы
 // @Summary Выход из системы
-// @Description Инвалидирует токены пользователя
+// @Description Отзывает переданный refresh-токен. Уже выданный access-токен действует до истечения срока. При успешном выходе возвращает пустой JSON-объект.
 // @Tags Auth
 // @Accept json
 // @Produce json
 // @Security BearerAuth
 // @Param request body auth.LogoutRequest true "Refresh-токен для отзыва"
 // @Success 200 {object} auth.LogoutResponse
+// @Failure 400 {object} ErrorResponse "Некорректное тело запроса"
 // @Failure 401 {object} ErrorResponse "Требуется авторизация"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
@@ -111,14 +113,15 @@ func (s *Server) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 
 // GetUserInfoHandler возвращает информацию о пользователе
 // @Summary Информация о пользователе
-// @Description Возвращает данные пользователя
+// @Description Возвращает профиль по ID. Чужой профиль доступен при наличии общего курса, а также администраторам и суперпользователям.
 // @Tags Auth
 // @Produce json
 // @Security BearerAuth
-// @Param user_id query string true "ID пользователя" example(44e7f029-82cc-46f5-83e8-34b7d056ce32)
+// @Param user_id query string true "UUID пользователя" format(uuid) extensions(x-example=44e7f029-82cc-46f5-83e8-34b7d056ce32)
 // @Success 200 {object} auth.GetUserInfoResponse
 // @Failure 400 {object} ErrorResponse "Некорректные данные"
 // @Failure 401 {object} ErrorResponse "Требуется авторизация"
+// @Failure 403 {object} ErrorResponse "Нет доступа к профилю пользователя"
 // @Failure 404 {object} ErrorResponse "Пользователь не найден"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
@@ -156,7 +159,7 @@ func (s *Server) GetUserInfoHandler(w http.ResponseWriter, r *http.Request) {
 
 // MeHandler возвращает информацию текущего пользователя
 // @Summary Информация текущего пользователя
-// @Description Возвращает данные аутентифицированного пользователя из токена
+// @Description Возвращает актуальный профиль пользователя по ID из access-токена.
 // @Tags Auth
 // @Produce json
 // @Security BearerAuth
@@ -189,7 +192,7 @@ func (s *Server) MeHandler(w http.ResponseWriter, r *http.Request) {
 
 // UpdateMeHandler обновляет профиль текущего пользователя
 // @Summary Редактирование профиля
-// @Description Обновляет имя и фамилию текущего пользователя. Неизвестные поля (email, role, is_superuser, пароль) отклоняются
+// @Description Обновляет имя или фамилию текущего пользователя. Передайте хотя бы одно из полей first_name и last_name. Пробелы по краям удаляются, после чего длина каждого переданного значения должна составлять от 1 до 100 символов. Неизвестные поля отклоняются с кодом 400.
 // @Tags Auth
 // @Accept json
 // @Produce json

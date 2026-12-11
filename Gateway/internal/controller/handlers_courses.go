@@ -49,11 +49,11 @@ func (s *Server) CreateCourseHandler(w http.ResponseWriter, r *http.Request) {
 
 // GetCourseHandler возвращает информацию о курсе
 // @Summary Получение курса
-// @Description Возвращает детальную информацию о курсе
+// @Description Участник курса получает полные данные. Остальные пользователи получают краткую карточку видимого публичного курса.
 // @Tags Courses
 // @Produce json
 // @Security BearerAuth
-// @Param course_id query string true "ID курса" example("44e7f029-82cc-46f5-83e8-34b7d056ce32")
+// @Param course_id query string true "UUID курса" format(uuid) extensions(x-example=44e7f029-82cc-46f5-83e8-34b7d056ce32)
 // @Success 200 {object} courses.GetCourseResponse
 // @Failure 400 {object} ErrorResponse "Некорректные данные"
 // @Failure 401 {object} ErrorResponse "Требуется авторизация"
@@ -278,7 +278,7 @@ func (s *Server) DeleteCourseHandler(w http.ResponseWriter, r *http.Request) {
 
 // EnrollUserHandler записывает пользователя на курс
 // @Summary Запись на курс
-// @Description Записывает пользователя на указанный курс
+// @Description Преподаватель курса записывает студента по user_id или email. Если переданы оба поля, используется user_id.
 // @Tags Courses
 // @Accept json
 // @Produce json
@@ -389,14 +389,13 @@ func (s *Server) ExpelUserHandler(w http.ResponseWriter, r *http.Request) {
 // @Tags Courses
 // @Produce json
 // @Security BearerAuth
-// @Param course_id query string true "ID курса" example("a3d8e9b0-5c1f-4e9d-8c1a-2b3c4d5e6f7a")
-// @Param index query int true "Начальный индекс (для пагинации)" default(0) minimum(0)
-// @Param limit query int true "Лимит записей (для пагинации)" default(10) minimum(1) maximum(100)
+// @Param course_id query string true "UUID курса" format(uuid) extensions(x-example=a3d8e9b0-5c1f-4e9d-8c1a-2b3c4d5e6f7a)
+// @Param index query int false "Номер страницы с нуля" default(0) minimum(0)
+// @Param limit query int false "Число записей на страницу. При 0 список пуст" default(0) minimum(0)
 // @Success 200 {object} courses.GetCourseStudentsResponse
-// @Failure 400 {object} ErrorResponse "Некорректные параметры пагинации"
+// @Failure 400 {object} ErrorResponse "Некорректные параметры запроса"
 // @Failure 401 {object} ErrorResponse "Требуется авторизация"
 // @Failure 403 {object} ErrorResponse "Доступ запрещён"
-// @Failure 404 {object} ErrorResponse "Курс не найден"
 // @Failure 500 {object} ErrorResponse "Внутренняя ошибка сервера"
 // @Failure 503 {object} ErrorResponse "Сервис недоступен"
 // @Router /courses/course/students [get]
@@ -620,8 +619,8 @@ func (s *Server) invalidateMemberCache(ctx context.Context, courseID string) {
 // @Tags Courses
 // @Produce json
 // @Security BearerAuth
-// @Param index query int false "Номер страницы" default(0)
-// @Param limit query int false "Размер страницы (1-100)" default(20)
+// @Param index query int false "Номер страницы с нуля" default(0) minimum(0)
+// @Param limit query int false "Размер страницы от 1 до 100. Значение 0 использует размер 20" default(20) minimum(0) maximum(100)
 // @Param q query string false "Поиск по подстроке в названии"
 // @Success 200 {object} courses.ListPublicCoursesResponse
 // @Failure 400 {object} ErrorResponse "Некорректные данные"

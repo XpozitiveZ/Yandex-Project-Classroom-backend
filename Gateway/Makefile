@@ -1,13 +1,6 @@
-.PHONY:
-	run
-	build
-	clean
-	help
-	generate-doc
-	dev-run
+.PHONY: run build clean help generate-doc dev-run
 
 GO=go
-SWAG=swag
 
 help:
 	@echo "Доступные команды:"
@@ -18,7 +11,7 @@ help:
 	@echo "  clean    - Очистить скомпилированные файлы"
 
 generate-doc:
-	$(SWAG) init -g ./cmd/main.go --output ./docs --parseDependency --parseInternal --outputTypes json
+	"$(MAKE)" -C .. generate-doc
 
 dev-run:
 	$(GO) run ./cmd

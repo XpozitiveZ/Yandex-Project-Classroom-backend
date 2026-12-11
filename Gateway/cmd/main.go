@@ -21,11 +21,8 @@ import (
 // @title Classroom Gateway API
 // @version 1.0
 // @description Gateway service for Classroom microservices. Handles authentication, routing, and request aggregation.
-// @host 127.0.0.1
 // @BasePath /api
-// @schemes http
 // @produce json
-// @consumes json
 // @securityDefinitions.apikey BearerAuth
 // @in header
 // @name Authorization

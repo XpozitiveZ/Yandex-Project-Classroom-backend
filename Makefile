@@ -17,6 +17,7 @@ SERVICES := Auth Courses Lessons Tasks Notifications Gateway
 GO    ?= go
 BIN   ?= ./bin
 DOCKER ?= docker
+SWAG  ?= swag
 
 PROTO_DIR      := ./Common/Proto
 MIGRATIONS_DIR := ./Common/Migrations
@@ -159,9 +160,9 @@ psql:
 # --- OpenAPI ---
 
 generate-doc:
-	@command -v swag >/dev/null 2>&1 || { echo "Не найден swag: make install"; exit 1; }
+	@command -v "$(SWAG)" >/dev/null 2>&1 || { echo "Не найден swag: make install"; exit 1; }
 	@mkdir -p Docs
-	@cd Gateway && swag init -g ./cmd/main.go -o ../Docs --parseDependency --parseInternal --outputTypes json
-	@mv -f Docs/swagger.json $(SWAGGER_FILE)
+	@cd Gateway && "$(SWAG)" init -g ./cmd/main.go -o ./docs --parseDependency --parseInternal --outputTypes json
+	@cp -f Gateway/docs/swagger.json $(SWAGGER_FILE)
 	@cp -f $(SWAGGER_FILE) Gateway/internal/controller/openapi.json
 	@echo "готово: $(SWAGGER_FILE)"
