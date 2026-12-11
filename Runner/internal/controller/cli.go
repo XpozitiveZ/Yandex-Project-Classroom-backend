@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -25,7 +24,6 @@ var aptPackagePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9+.-]*(:[a-z0-9]+)?$`
 
 type Runner interface {
 	Prepare(context.Context, domain.CheckpointRef, string, []string, []byte) domain.Result
-	Smoke(context.Context, domain.CheckpointRef, string, string) domain.Result
 	RunAttempt(context.Context, domain.Attempt) domain.Result
 }
 
@@ -41,8 +39,8 @@ func New(runner Runner, stdin io.Reader, stdout, stderr io.Writer) *CLI {
 }
 
 func (c *CLI) Run(ctx context.Context, args []string) int {
-	if len(args) == 0 || (args[0] != "smoke" && args[0] != "prepare" && args[0] != "run") {
-		fmt.Fprintln(c.stderr, "Usage: runner serve | runner prepare -id ID -version N | runner smoke [-id ID -version N] | runner run -id ID -version N -repository URL -check-script FILE")
+	if len(args) == 0 || (args[0] != "prepare" && args[0] != "run") {
+		fmt.Fprintln(c.stderr, "Usage: runner serve | runner prepare -id ID -version N | runner run -id ID -version N -repository URL -check-script FILE")
 		return 2
 	}
 	result, err := c.runOperation(ctx, args[0], args[1:])
@@ -77,38 +75,26 @@ func (c *CLI) runOperation(ctx context.Context, operation string, args []string)
 	flags.StringVar(&ref.ID, "id", "", "laboratory identifier")
 	flags.IntVar(&ref.Version, "version", 0, "checkpoint version")
 	image := flags.String("image", config.DefaultImage, "file in Common/Images")
-	timeLimit := 15 * time.Minute
-	if operation == "prepare" {
-		timeLimit = 25 * time.Minute
-	}
-	limit := flags.Duration("timeout", timeLimit, "overall operation time limit")
-	var packagesFlag, setupPath, expectCheckerFile string
-	if operation == "prepare" {
-		flags.StringVar(&packagesFlag, "packages", "", "comma-separated APT package names")
-		flags.StringVar(&setupPath, "setup-script", "", "checker setup script path, or - for stdin")
-	} else {
-		flags.StringVar(&expectCheckerFile, "expect-checker-file", "", "absolute guest file path expected only in checker")
-	}
+	limit := flags.Duration("timeout", 25*time.Minute, "overall operation time limit")
+	packagesFlag := flags.String("packages", "", "comma-separated APT package names")
+	setupPath := flags.String("setup-script", "", "checker setup script path, or - for stdin")
 	if err := flags.Parse(args); err != nil {
 		return domain.Result{}, err
 	}
 	if *limit <= 0 || flags.NArg() != 0 {
 		return domain.Result{}, errors.New("specify a positive timeout and use flags for all arguments")
 	}
-	if (operation == "prepare" || ref.ID != "" || ref.Version != 0) && !ref.Valid() {
+	if !ref.Valid() {
 		return domain.Result{}, errors.New("specify a lowercase laboratory ID and a positive version together")
 	}
 	if !imageName(*image) {
 		return domain.Result{}, errors.New("specify a file name in Common/Images")
 	}
-	if expectCheckerFile != "" && (!ref.Valid() || !path.IsAbs(expectCheckerFile) || strings.ContainsRune(expectCheckerFile, 0)) {
-		return domain.Result{}, errors.New("-expect-checker-file requires a checkpoint and an absolute guest file path")
-	}
-	packages, err := parsePackages(packagesFlag)
+	packages, err := parsePackages(*packagesFlag)
 	if err != nil {
 		return domain.Result{}, err
 	}
-	setup, err := c.readSetupScript(setupPath)
+	setup, err := c.readSetupScript(*setupPath)
 	if err != nil {
 		return domain.Result{}, err
 	}
@@ -116,10 +102,7 @@ func (c *CLI) runOperation(ctx context.Context, operation string, args []string)
 	attempt, cancel := context.WithTimeout(ctx, *limit)
 	defer cancel()
 	imagePath := filepath.Join(config.ImagesDir, *image)
-	if operation == "prepare" {
-		return c.runner.Prepare(attempt, ref, imagePath, packages, setup), nil
-	}
-	return c.runner.Smoke(attempt, ref, imagePath, expectCheckerFile), nil
+	return c.runner.Prepare(attempt, ref, imagePath, packages, setup), nil
 }
 
 func parsePackages(input string) ([]string, error) {

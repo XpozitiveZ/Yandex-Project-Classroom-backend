@@ -2,6 +2,7 @@ package vm
 
 import (
 	"context"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -153,17 +154,6 @@ func (r *Run) createNetwork(ctx context.Context, id *string, bootstrap bool, bri
 	return err
 }
 
-func (r *Run) DisconnectBootstrap(ctx context.Context, worker Machine) error {
-	if _, err := r.run(ctx, "detach-interface", worker.id, "network", "--mac", worker.bootstrapMAC, "--live"); err != nil {
-		return err
-	}
-	if err := r.remove(ctx, "network", r.bootNetID); err != nil {
-		return err
-	}
-	r.bootNetID = ""
-	return nil
-}
-
 func NewWorker(internet bool) Machine {
 	worker := Machine{name: "worker", ip: workerIP, mac: workerMAC, cpus: 2, memoryMiB: 1536}
 	if internet {
@@ -180,13 +170,13 @@ func NewChecker(bootstrap bool) Machine {
 	return checker
 }
 
-func (r *Run) Start(ctx context.Context, machine *Machine, disk string, boot []byte) error {
+func (r *Run) Start(ctx context.Context, machine *Machine, disk string) error {
 	id, err := newUUID()
 	if err != nil {
 		return err
 	}
 	machine.id = id
-	seed, err := r.guests.makeSeed(ctx, *machine, r.dir, boot)
+	seed, err := r.guests.makeSeed(ctx, *machine, r.dir)
 	if err != nil {
 		return err
 	}
@@ -215,16 +205,15 @@ func (r *Run) Wait(ctx context.Context, machine Machine) error {
 	return nil
 }
 
+//go:embed prepare.sh
+var workerSetupScript string
+
 func (r *Run) InstallWorker(ctx context.Context, worker Machine, args ...string) error {
-	script, err := guestFiles.ReadFile("smoke/prepare.sh")
-	if err != nil {
-		return err
-	}
 	command := "sudo -n /bin/sh -s --"
 	for _, arg := range args {
 		command += " " + QuoteArgument(arg)
 	}
-	_, err = r.guests.runInput(ctx, worker, strings.NewReader(string(script)), command)
+	_, err := r.guests.runInput(ctx, worker, strings.NewReader(workerSetupScript), command)
 	return err
 }
 
@@ -245,19 +234,6 @@ func (r *Run) Stream(ctx context.Context, machine Machine, input io.Reader, stdo
 		return ctx.Err()
 	}
 	return err
-}
-
-func (r *Run) RequireActive(ctx context.Context, machines ...Machine) error {
-	active, err := r.run(ctx, "list", "--uuid")
-	if err != nil {
-		return err
-	}
-	for _, machine := range machines {
-		if !containsLine(active, machine.id) {
-			return errors.New("an outer VM stopped during the nested VM check")
-		}
-	}
-	return nil
 }
 
 func (r *Run) FreezeDisk(ctx context.Context, machine Machine, path string) error {

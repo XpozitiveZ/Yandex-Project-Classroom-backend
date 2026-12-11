@@ -14,13 +14,12 @@ func TestOperationResult(t *testing.T) {
 		stage, reason string
 		verdict       domain.Verdict
 	}{
-		{nil, "check", "", domain.VerdictOK},
-		{errors.New("failure"), "check", "CHECK_FAILED", domain.VerdictRE},
+		{nil, "checker", "", domain.VerdictOK},
 		{errors.New("setup exited unsuccessfully"), "setup", "SETUP_FAILED", domain.VerdictRE},
 		{context.DeadlineExceeded, "setup", "TIME_LIMIT", domain.VerdictTL},
 		{errors.New("libvirt unavailable"), "boot", "INFRA_ERROR", domain.VerdictRE},
 		{context.Canceled, "boot", "INTERRUPTED", domain.VerdictRE},
-		{context.DeadlineExceeded, "check", "TIME_LIMIT", domain.VerdictTL},
+		{context.DeadlineExceeded, "checker", "TIME_LIMIT", domain.VerdictTL},
 		{errors.New("disk in use"), "cleanup", "CLEANUP_FAILED", domain.VerdictRE},
 	}
 	for _, tc := range cases {

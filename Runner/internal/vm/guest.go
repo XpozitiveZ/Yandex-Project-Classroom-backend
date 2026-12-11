@@ -2,8 +2,6 @@ package vm
 
 import (
 	"context"
-	"embed"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
@@ -13,9 +11,6 @@ import (
 	"strings"
 	"time"
 )
-
-//go:embed smoke/Dockerfile smoke/prepare.sh smoke/fixture.sh smoke/check.sh smoke/nested.xml
-var guestFiles embed.FS
 
 type guestAccess struct {
 	command              commandFunc
@@ -45,7 +40,7 @@ func (g *guestAccess) close() {
 	_ = os.RemoveAll(g.dir)
 }
 
-func (g *guestAccess) makeSeed(ctx context.Context, machine Machine, dir string, boot []byte) (string, error) {
+func (g *guestAccess) makeSeed(ctx context.Context, machine Machine, dir string) (string, error) {
 	hostKey := filepath.Join(g.dir, machine.name+"-host")
 	if _, err := g.command(ctx, nil, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", hostKey); err != nil {
 		return "", err
@@ -80,13 +75,6 @@ bootcmd:
   - [sh, -c, "grep -Fxq '%s worker' /etc/hosts || echo '%s worker' >> /etc/hosts"]
   - [sh, -c, "grep -Fxq '%s checker' /etc/hosts || echo '%s checker' >> /etc/hosts"]
 `, machine.name, string(private), publicKey, g.publicKey, workerIP, workerIP, checkerIP, checkerIP)
-	if len(boot) != 0 {
-		files, err := workerCloudConfig(boot)
-		if err != nil {
-			return "", err
-		}
-		userData += files
-	}
 	userPath := filepath.Join(g.dir, machine.name+"-user")
 	metaPath := filepath.Join(g.dir, machine.name+"-meta")
 	netPath := filepath.Join(g.dir, machine.name+"-network")
@@ -129,29 +117,6 @@ ethernets:
 	return network
 }
 
-func workerCloudConfig(boot []byte) (string, error) {
-	var data strings.Builder
-	data.WriteString("write_files:\n")
-	writeFile := func(path, mode string, content []byte) {
-		fmt.Fprintf(&data, "  - path: %s\n    permissions: '%s'\n    encoding: b64\n    content: %s\n", path, mode, base64.StdEncoding.EncodeToString(content))
-	}
-	const fixtureDir = "/var/lib/libvirt/images/runner-smoke/"
-	for _, file := range []struct{ name, path, mode string }{
-		{"fixture.sh", "/usr/local/bin/runner-smoke-fixture", "0755"},
-		{"check.sh", "/usr/local/bin/runner-check", "0755"},
-		{"nested.xml", fixtureDir + "nested.xml", "0644"},
-		{"Dockerfile", fixtureDir + "Dockerfile", "0644"},
-	} {
-		contents, err := guestFiles.ReadFile("smoke/" + file.name)
-		if err != nil {
-			return "", err
-		}
-		writeFile(file.path, file.mode, contents)
-	}
-	writeFile(fixtureDir+"boot.img", "0644", boot)
-	return data.String(), nil
-}
-
 func appendKnownHost(path, entry string) error {
 	file, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
 	if err != nil {
@@ -184,7 +149,7 @@ func (g *guestAccess) wait(ctx context.Context, machine Machine) (warning string
 			out, err := g.run(ctx, machine, "cloud-init status --wait --long")
 			var status *exec.ExitError
 			if errors.As(err, &status) && status.ExitCode() == 2 {
-				// cloud-init completed with recoverable errors. Each smoke stage
+				// cloud-init completed with recoverable errors. Each operation
 				// checks the guest capabilities it needs after initialization.
 				return strings.TrimSpace(out), nil
 			}

@@ -91,7 +91,7 @@ func startAttemptVM(ctx context.Context, pair *vm.Run, machine *vm.Machine, chec
 	if err := pair.Overlay(ctx, disk, filepath.Join(checkpointDir, diskName), "qcow2"); err != nil {
 		return err
 	}
-	return pair.Start(ctx, machine, disk, nil)
+	return pair.Start(ctx, machine, disk)
 }
 
 func (s *operation) evaluate(ctx context.Context, pair *vm.Run, worker, checker vm.Machine, input domain.Attempt, archive string) (checkGrade, error) {

@@ -33,10 +33,6 @@ func (r prepareRunnerStub) Prepare(_ context.Context, ref domain.CheckpointRef, 
 	return r.prepare(ref, setup)
 }
 
-func (prepareRunnerStub) Smoke(context.Context, domain.CheckpointRef, string, string) domain.Result {
-	panic("unexpected Smoke call")
-}
-
 func (prepareRunnerStub) RunAttempt(context.Context, domain.Attempt) domain.Result {
 	panic("unexpected RunAttempt call")
 }

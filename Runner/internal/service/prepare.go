@@ -60,7 +60,7 @@ func (s *operation) prepare(ctx context.Context, ref domain.CheckpointRef, image
 		return err
 	}
 	worker := vm.NewWorker(true)
-	if err := r.Start(ctx, &worker, workerPath, nil); err != nil {
+	if err := r.Start(ctx, &worker, workerPath); err != nil {
 		return err
 	}
 	if err := r.Wait(ctx, worker); err != nil {
@@ -81,7 +81,7 @@ func (s *operation) prepare(ctx context.Context, ref domain.CheckpointRef, image
 		return err
 	}
 	checker := vm.NewChecker(true)
-	if err := r.Start(ctx, &checker, checkerPath, nil); err != nil {
+	if err := r.Start(ctx, &checker, checkerPath); err != nil {
 		return err
 	}
 	if err := r.Wait(ctx, checker); err != nil {

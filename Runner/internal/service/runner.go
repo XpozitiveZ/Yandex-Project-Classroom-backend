@@ -41,14 +41,6 @@ func (r *Runner) prepare(ctx context.Context, ref domain.CheckpointRef, image st
 	return operationResult(err, op.stage)
 }
 
-func (r *Runner) Smoke(ctx context.Context, ref domain.CheckpointRef, image, expectCheckerFile string) domain.Result {
-	op := operation{Runner: r, stage: "prepare"}
-	err := vm.WithHostLock(func() error {
-		return op.smoke(ctx, ref, image, expectCheckerFile)
-	})
-	return operationResult(err, op.stage)
-}
-
 func operationResult(err error, stage string) domain.Result {
 	if err == nil {
 		return domain.Result{Verdict: domain.VerdictOK}
@@ -59,8 +51,6 @@ func operationResult(err error, stage string) domain.Result {
 		out.Verdict, out.Reason = domain.VerdictTL, "TIME_LIMIT"
 	case errors.Is(err, context.Canceled):
 		out.Reason = "INTERRUPTED"
-	case stage == "check":
-		out.Reason = "CHECK_FAILED"
 	case stage == "setup":
 		out.Reason = "SETUP_FAILED"
 	case stage == "fetch":
